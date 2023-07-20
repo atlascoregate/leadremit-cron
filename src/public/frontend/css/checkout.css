@@ -1,0 +1,660 @@
+body {
+  margin: 0;
+  padding: 0;
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -ms-flex-line-pack: center;
+  align-content: center;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -ms-flex-pack: center;
+  justify-content: center;
+  min-height: 100vh;
+  -ms-flex-wrap: wrap;
+  flex-wrap: wrap;
+  font-family: "Roboto", sans-serif;
+  background-color: #8de3f8;
+  color: #9bb0bc;
+}
+
+.btn-dark-blue {
+  border-color: #64b5f6;
+  background-color: #64b5f6;
+  color: white;
+  font-weight: 500;
+}
+
+.card {
+  box-shadow: rgba(0, 0, 0, 0.2) 0px 18px 50px -10px;
+}
+.card-loader {
+  position: relative;
+}
+.card-is-loading {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+  background: #8de3f83d;
+  z-index: 999999;
+  display: none;
+  justify-content: center;
+  align-items: flex-end;
+}
+.loading-btn {
+  position: relative;
+}
+
+.btn-load {
+  display: none;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  background-color: #64b5f6;
+  border: none;
+  top: 0;
+  left: 0;
+}
+.line {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin: auto 2px;
+  border-radius: 10px;
+  border: none;
+  background-color: #4b9cdb;
+}
+
+.btn-load .line:nth-last-child(1) {
+  animation: loadingC 0.6s 0.1s linear infinite;
+}
+.btn-load .line:nth-last-child(2) {
+  animation: loadingC 0.6s 0.2s linear infinite;
+}
+.btn-load .line:nth-last-child(3) {
+  animation: loadingC 0.6s 0.3s linear infinite;
+}
+
+@keyframes loadingC {
+  0 {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(0, 10px);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+.container {
+  width: 100%;
+  max-width: 1000px !important;
+}
+.row {
+  margin: 0;
+}
+.card-pay {
+  border: 1px solid red;
+  min-width: 650px;
+}
+
+.payment-title {
+  width: 100%;
+  text-align: center;
+}
+
+.form-container .field-container:first-of-type {
+  grid-area: name;
+}
+
+.form-container .field-container:nth-of-type(2) {
+  grid-area: number;
+}
+
+.form-container .field-container:nth-of-type(3) {
+  grid-area: expiration;
+}
+
+.form-container .field-container:nth-of-type(4) {
+  grid-area: cvv;
+}
+
+.form-container .field-container:nth-of-type(5) {
+  grid-area: pin;
+}
+
+.form-container .field-container:nth-of-type(6) {
+  grid-area: amount;
+}
+
+.form-container .field-container:nth-of-type(7) {
+  grid-area: submit;
+}
+
+.field-container input {
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+}
+
+.field-container {
+  position: relative;
+}
+
+.form-container {
+  display: grid;
+  grid-column-gap: 10px;
+  grid-template-columns: auto auto;
+  grid-template-rows: 90px 90px 90px;
+  grid-template-areas: "name name" " number number" "expiration cvv " "pin amount" "submit submit";
+  max-width: 300px;
+  /* padding: 20px; */
+  color: #707070;
+}
+.card_side_bar {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.card_action_wrap {
+  max-width: 400px;
+  min-height: 340px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.card_action_handler {
+  /* border:1px solid red; */
+}
+.stack-up {
+  width: 100%;
+  align-items: flex-start;
+}
+
+.card_tag {
+  width: 100%;
+  max-width: 100px;
+  margin-bottom: 30px;
+  box-shadow: rgba(149, 157, 165, 0.2) 0px 8px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card_tag_class {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card_tag img {
+  max-width: 80%;
+  margin: auto;
+}
+
+.form-group {
+  margin-bottom: 12px;
+}
+.btn {
+  margin-top: 15px;
+}
+.nav-item.active .card_tag {
+  /* background: #4398d138; */
+  border: 1px solid #8de3f8;
+}
+[class^="col-"] {
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+.secured_by {
+  font-size: 10px;
+  max-width: 100%;
+  margin: 20px auto;
+}
+
+.secured_by img {
+  width: 100%;
+  max-width: 70px;
+}
+
+label {
+  padding-bottom: 0px;
+  font-size: 13px;
+}
+
+input,
+select {
+  padding: 10px 15px;
+  font-size: 16px;
+  width: 100%;
+  border-radius: 3px;
+  border: 1px solid #dcdcdc;
+  background: white !important;
+}
+
+button {
+  padding: 10px 15px;
+  font-size: 16px;
+  width: 100%;
+  border-radius: 3px;
+  border: 1px solid #dcdcdc;
+}
+
+.ccicon {
+  height: 38px;
+  position: absolute;
+  right: 6px;
+  top: calc(50% - 17px);
+  width: 60px;
+  margin-top: 8px;
+  border-left: 1px solid gainsboro;
+}
+
+/* CREDIT CARD IMAGE STYLING */
+.preload * {
+  -webkit-transition: none !important;
+  -moz-transition: none !important;
+  -ms-transition: none !important;
+  -o-transition: none !important;
+}
+
+#ccsingle {
+  position: absolute;
+  right: 15px;
+  top: 20px;
+}
+
+#ccsingle svg {
+  width: 100px;
+  max-height: 60px;
+}
+.creditcard_holder {
+  min-height: 270px;
+}
+.creditcard svg#cardfront,
+.creditcard svg#cardback {
+  width: 100%;
+  -webkit-box-shadow: 1px 5px 6px 0px black;
+  box-shadow: 1px 5px 6px 0px black;
+  border-radius: 22px;
+}
+
+#generatecard {
+  cursor: pointer;
+  float: right;
+  font-size: 12px;
+  color: #fff;
+  padding: 2px 4px;
+  background-color: #909090;
+  border-radius: 4px;
+  cursor: pointer;
+  float: right;
+}
+
+/* FLIP ANIMATION */
+.container {
+  perspective: 1000px;
+}
+
+.creditcard {
+  width: 100%;
+  margin: auto;
+  margin-top: 30px;
+  max-width: 400px;
+  -webkit-transform-style: preserve-3d;
+  transform-style: preserve-3d;
+  transition: -webkit-transform 0.6s;
+  -webkit-transition: -webkit-transform 0.6s;
+  transition: transform 0.6s;
+  transition: transform 0.6s, -webkit-transform 0.6s;
+  cursor: pointer;
+}
+
+.creditcard .front,
+.creditcard .back {
+  position: absolute;
+  width: 100%;
+  max-width: 400px;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  -webkit-font-smoothing: antialiased;
+  color: #47525d;
+}
+
+.creditcard .back {
+  -webkit-transform: rotateY(180deg);
+  transform: rotateY(180deg);
+}
+
+.creditcard.flipped {
+  -webkit-transform: rotateY(180deg);
+  transform: rotateY(180deg);
+}
+
+.biz {
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  padding-left: 20px;
+}
+
+.biz_name {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-grow: 1;
+  padding: 0 20px;
+}
+.biz_name h4 {
+  margin: 0;
+}
+.biz_logo {
+  width: 60px !important;
+  height: 60px !important;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.biz_logo img {
+  max-height: 100%;
+  max-width: 100%;
+  margin: auto;
+}
+
+.hidden_form {
+  display: none !important;
+}
+
+.payment_reference {
+  width: 100%;
+  float: right;
+  text-align: right;
+  margin: 20px 0;
+}
+
+.actual_reference {
+  font-weight: bolder;
+  font-size: 20px;
+}
+
+.nav-tab {
+}
+.nav-tabs {
+  border: 0 !important;
+}
+
+.tab-container {
+  min-height: 460px;
+  position: relative;
+  /* border:1px solid red; */
+}
+.pay_tag {
+  position: absolute;
+  left: 0;
+  bottom: 25px;
+}
+.ussd_img {
+  height: 350px;
+  margin: 50px auto;
+}
+
+.ussd_code {
+  height: 453px;
+  margin: auto;
+  /* border:1px solid #cbcbcb; */
+}
+.ussd_img img {
+  max-height: 100%;
+}
+
+.tab-content {
+  position: relative;
+  background: #fbfafa;
+  padding: 10px;
+}
+
+#actionForm,
+#phoneTab {
+  width: 100%;
+  display: none;
+}
+
+#actionForm {
+  /* display: block; */
+  justify-content: center;
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background-color: #fbfafa;
+  z-index: 9999;
+}
+
+.confirm-TAB {
+  display: none;
+}
+.confirm-IMG {
+  display: flex;
+  opacity: 0.2;
+}
+.confirm-IMG img {
+  max-width: 30%;
+  padding: 20px;
+  margin: auto;
+}
+.confirm-INFO {
+  color: black;
+  min-height: 330px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  margin-top: 30%;
+}
+
+.confirm-INFO a {
+  font-weight: bold;
+}
+
+/* #confirm-SUCCESSFUL{
+  display:block
+} */
+
+.actionInfo {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+}
+
+.retryDiv {
+  width: 80px;
+  height: 80px;
+}
+
+.retryDiv img {
+  width: 100%;
+}
+
+.refereshBtn {
+  color: #348bcc;
+  font-weight: bold;
+  cursor: pointer;
+  margin-left: 3px;
+}
+
+#phoneTab {
+  justify-content: center;
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background-color: #fbfafa;
+  z-index: 999;
+}
+
+.cardFormWrapper {
+  position: relative;
+  /* border:1px solid red; */
+}
+
+.lds-dual-ring.hidden {
+  display: none;
+}
+.lds-dual-ring {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 0;
+  height: 0;
+}
+.lds-dual-ring:after {
+  content: " ";
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin: auto;
+  border-radius: 50%;
+  border: 6px solid #363333;
+  border-color: #363333 transparent #363333 transparent;
+  animation: lds-dual-ring 1.2s linear infinite;
+}
+@keyframes lds-dual-ring {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+.overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgb(0 0 0 / 2%);
+  z-index: 999;
+  opacity: 1;
+  border-radius: 10px;
+  transition: all 0.5s;
+}
+
+.form-group {
+  position: relative;
+}
+
+label.error {
+  color: #ff6161 !important;
+  float: right;
+  position: absolute;
+  right: -5px;
+  bottom: -25px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.phone_tab {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgb(255 255 255 / 92%);
+  z-index: 800;
+  opacity: 1;
+  border-radius: 10px;
+  transition: all 0.5s;
+  display: none;
+  justify-content: center;
+}
+
+.transfer_content {
+  min-width: 380px;
+  min-height: 200px;
+  padding: 20px;
+}
+
+.bankTab {
+  border-radius: 5px;
+  width: 100%;
+  min-height: 100px;
+  padding: 40px 40px 20px 40px;
+  background-color: #e0f2ff9c;
+  margin: 20px auto 5px auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+}
+
+.bankTab h3 {
+  font-size: 25px;
+  font-weight: 900;
+  color: #348bcc;
+}
+
+.bankTab h4 {
+  font-size: 15px;
+  font-weight: 400;
+  margin: 10px auto;
+}
+
+.bankTab p {
+  color: #8e8e8e;
+  font-size: 12px;
+  font-weight: lighter;
+  margin: 10px auto !important;
+}
+
+#expiredAt {
+  font-weight: bolder;
+  color: black;
+}
+
+.moreInfo p {
+  color: #8e8e8e;
+  font-weight: lighter;
+  width: 100%;
+  font-size: 12px;
+  text-align: center;
+  margin-top: 16px;
+}
+
+.transfer_content .bankTab2 {
+  border-radius: 5px;
+  width: 100%;
+  min-height: 100px;
+  padding: 40px 40px 50px 40px;
+  background-color: #e0f2ff9c;
+  margin: 20px auto 5px auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+}
+
+#transferForm {
+  display: flex;
+  flex-direction: column;
+  /* border:1px solid blue; */
+}
+
+#transferConfirming {
+  display: none;
+  flex-direction: column;
+  margin-bottom: 110px;
+  /* min-height:100px; */
+}
+
+#transferConfirmed {
+  display: none;
+  flex-direction: column;
+  margin-bottom: 110px;
+  /* min-height:100px; */
+}

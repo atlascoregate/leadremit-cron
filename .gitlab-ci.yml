@@ -1,0 +1,139 @@
+---
+workflow:
+  rules:
+    - if: $CI_COMMIT_BRANCH != "main"
+      when: never
+    - when: always
+
+variables:
+  DOCKER_REGISTRY: $DOCKER_REGISTRY
+  APP_NAME: sarepay_cron
+  DOCKER_HOST: tcp://docker:2375
+  ECR_USERNAME: AWS
+  AWS_DEFAULT_REGION: us-east-1
+  DOCKERFILE_DIR: ${CI_PROJECT_DIR}/supervisor
+  PARENT_DIR: ${CI_PROJECT_DIR}
+  TASK_DEFINITION_NAME: sarepay-cron
+  SERVICE_NAME: sarepay-cron
+  CLUSTER_NAME: sarepay-ecs-cluster
+  SECRET_ARN: arn:aws:secretsmanager:us-east-1:043970023913:secret:prod-services-YZ84TE
+  ENVFILE: .env
+  TASK_DEFINITION_NAME_PROD: sarepay-cron-production
+  SERVICE_NAME_PROD: sarepay-cron-production
+  CLUSTER_NAME_PROD: sarepay-ecs-cluster-production
+  APP_NAME_PROD: sarepay_cron_production
+  SECRET_ARN_STAGING: arn:aws:secretsmanager:us-east-1:043970023913:secret:sarepay-staging-myg3lh
+
+stages:
+  - build
+  - deploy-staging
+  - deploy-production
+
+build-staging:
+  stage: build
+  image: 
+    name: amazon/aws-cli
+    entrypoint: [""]
+  services:
+    - docker:dind
+  before_script:
+    - amazon-linux-extras install docker
+    - amazon-linux-extras install php8.1
+    - php -v
+    - aws --version
+    - docker --version
+    - yum -y install php-cli unzip
+    - yum -y install jq
+    - cd ${DOCKERFILE_DIR}
+
+  script:
+    - aws secretsmanager get-secret-value --secret-id $SECRET_ARN_STAGING --region $AWS_DEFAULT_REGION | jq -r '.SecretString' | jq -r "to_entries|map(\"\(.key)=\\\"\(.value|tostring)\\\"\")|.[]" > $ENVFILE
+    - cd ${PARENT_DIR}
+    - docker build -t ${DOCKER_REGISTRY}/${APP_NAME}:$CI_PIPELINE_IID -f ${DOCKERFILE_DIR}/Dockerfile .
+    - aws ecr get-login-password | docker login --username ${ECR_USERNAME} --password-stdin ${DOCKER_REGISTRY}
+    - docker push ${DOCKER_REGISTRY}/${APP_NAME}:$CI_PIPELINE_IID
+  cache:
+    paths:
+      - vendor/
+  only:
+    - main
+
+build-production:
+  stage: build
+  image: 
+    name: amazon/aws-cli
+    entrypoint: [""]
+  services:
+    - docker:dind
+  before_script:
+    - amazon-linux-extras install docker
+    - amazon-linux-extras install php8.1
+    - php -v
+    - aws --version
+    - docker --version
+    - yum -y install php-cli unzip
+    - yum -y install jq
+    - cd ${DOCKERFILE_DIR}
+
+  script:
+    - aws secretsmanager get-secret-value --secret-id $SECRET_ARN --region $AWS_DEFAULT_REGION | jq -r '.SecretString' | jq -r "to_entries|map(\"\(.key)=\\\"\(.value|tostring)\\\"\")|.[]" > $ENVFILE
+    - cd ${PARENT_DIR}
+    - docker build -t ${DOCKER_REGISTRY}/${APP_NAME_PROD}:$CI_PIPELINE_IID -f ${DOCKERFILE_DIR}/Dockerfile .
+    - aws ecr get-login-password | docker login --username ${ECR_USERNAME} --password-stdin ${DOCKER_REGISTRY}
+    - docker push ${DOCKER_REGISTRY}/${APP_NAME_PROD}:$CI_PIPELINE_IID
+  cache:
+    paths:
+      - vendor/
+  only:
+    - main
+
+
+deploy-staging:
+  stage: deploy-staging
+  dependencies:
+    - build-staging
+  image: 
+    name: amazon/aws-cli
+    entrypoint: [""]
+  services:
+    - docker:dind
+  before_script:
+    - amazon-linux-extras install docker
+    - aws --version
+    - yum -y install jq
+  script:
+    - echo ${DOCKER_REGISTRY}/${APP_NAME}:$CI_PIPELINE_IID
+    - TASK_DEFINITION=$(aws ecs describe-task-definition --task-definition "$TASK_DEFINITION_NAME" --region "${AWS_DEFAULT_REGION}")
+    - NEW_CONTAINER_DEFINTIION=$(echo $TASK_DEFINITION | jq --arg IMAGE "${DOCKER_REGISTRY}/${APP_NAME}:$CI_PIPELINE_IID" '.taskDefinition.containerDefinitions[0] |= ( .image = $IMAGE | .secrets = []) | .taskDefinition.containerDefinitions[0]')
+    - echo "Registering new container definition..."
+    - aws ecs register-task-definition --region "${AWS_DEFAULT_REGION}" --family "${TASK_DEFINITION_NAME}" --container-definitions "${NEW_CONTAINER_DEFINTIION}" --memory 512 --requires-compatibilities "FARGATE" --network-mode awsvpc --execution-role-arn arn:aws:iam::043970023913:role/sarepay-cron-task-execution-role --cpu 256 --task-role-arn arn:aws:iam::043970023913:role/sarepay-cron-task-role
+    - echo "Updating the service..."
+    - aws ecs update-service --region "${AWS_DEFAULT_REGION}" --cluster "${CLUSTER_NAME}" --service "${SERVICE_NAME}"  --task-definition "${TASK_DEFINITION_NAME}"
+  only:
+    - main
+
+deploy-production:
+  stage: deploy-production
+  dependencies:
+    - build-production
+    - deploy-staging
+  image: 
+    name: amazon/aws-cli
+    entrypoint: [""]
+  services:
+    - docker:dind
+  before_script:
+    - amazon-linux-extras install docker
+    - aws --version
+    - yum -y install jq
+  script:
+    - echo ${DOCKER_REGISTRY}/${APP_NAME_PROD}:$CI_PIPELINE_IID
+    - TASK_DEFINITION=$(aws ecs describe-task-definition --task-definition "$TASK_DEFINITION_NAME_PROD" --region "${AWS_DEFAULT_REGION}")
+    - NEW_CONTAINER_DEFINTIION=$(echo $TASK_DEFINITION | jq --arg IMAGE "${DOCKER_REGISTRY}/${APP_NAME_PROD}:$CI_PIPELINE_IID" '.taskDefinition.containerDefinitions[0] |= ( .image = $IMAGE | .secrets = []) | .taskDefinition.containerDefinitions[0]')
+    - echo "Registering new container definition..."
+    - aws ecs register-task-definition --region "${AWS_DEFAULT_REGION}" --family "${TASK_DEFINITION_NAME_PROD}" --container-definitions "${NEW_CONTAINER_DEFINTIION}" --memory 512 --requires-compatibilities "FARGATE" --network-mode awsvpc --execution-role-arn arn:aws:iam::043970023913:role/sarepay-cron-production-task-execution-role --cpu 256 --task-role-arn arn:aws:iam::043970023913:role/sarepay-cron-production-task-role
+    - echo "Updating the service..."
+    - aws ecs update-service --region "${AWS_DEFAULT_REGION}" --cluster "${CLUSTER_NAME_PROD}" --service "${SERVICE_NAME_PROD}"  --task-definition "${TASK_DEFINITION_NAME_PROD}"
+  only:
+    - main
+  when: manual
