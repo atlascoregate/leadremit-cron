@@ -12,6 +12,7 @@ variables:
   ECR_USERNAME: AWS
   AWS_DEFAULT_REGION: us-east-1
   DOCKERFILE_DIR: ${CI_PROJECT_DIR}/supervisor
+  MAIN_DOCKERFILE_DIR: ${CI_PROJECT_DIR}/src
   PARENT_DIR: ${CI_PROJECT_DIR}
   TASK_DEFINITION_NAME: sarepay-cron
   SERVICE_NAME: sarepay-cron
@@ -44,7 +45,7 @@ build-staging:
     - docker --version
     - yum -y install php-cli unzip
     - yum -y install jq
-    - cd ${DOCKERFILE_DIR}
+    - cd ${MAIN_DOCKERFILE_DIR}
 
   script:
     - aws secretsmanager get-secret-value --secret-id $SECRET_ARN_STAGING --region $AWS_DEFAULT_REGION | jq -r '.SecretString' | jq -r "to_entries|map(\"\(.key)=\\\"\(.value|tostring)\\\"\")|.[]" > $ENVFILE
@@ -73,7 +74,7 @@ build-production:
     - docker --version
     - yum -y install php-cli unzip
     - yum -y install jq
-    - cd ${DOCKERFILE_DIR}
+    - cd ${MAIN_DOCKERFILE_DIR}
 
   script:
     - aws secretsmanager get-secret-value --secret-id $SECRET_ARN --region $AWS_DEFAULT_REGION | jq -r '.SecretString' | jq -r "to_entries|map(\"\(.key)=\\\"\(.value|tostring)\\\"\")|.[]" > $ENVFILE
