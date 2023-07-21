@@ -49,9 +49,9 @@ COPY /src ./
 
 RUN composer update --no-dev --no-interaction
 
-RUN cat .env
-
 RUN ls
+
+RUN cat .env
 
 RUN service apache2 restart
 
