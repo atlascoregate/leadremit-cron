@@ -1,45 +1,29 @@
 <?php
 
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\User\WebhookController;
-use App\Http\Controllers\Api\V1\MerchantController;
 
-/*
-|--------------------------------------------------------------------------
-| API Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register API routes for your application.  These
-| routes are loaded by the RouteServiceProvider within a group which
-| is assigned the "api" middleware group. Enjoy building your API!
-|
-*/
-Route::get('process_webhook',[WebhookController::class , 'processWebhook']);
+Route::group(['prefix' => 'v1'], function () {
+    Route::post('/verify-account-direct', 'BanksController@verifyDirect');
+    Route::group(['middleware' => 'validate-api-key'], function () {
 
+        Route::get('/banks', 'BanksController@banks');
+        Route::post('/verify-account', 'BanksController@verify');
+        Route::post('/disburse', 'DisbursementController@disburse');
+        Route::get('/requery/{reference}', 'DisbursementController@requery');
+        Route::post('/queue-disburse', 'DisbursementController@disburseQueue');
+        Route::post('/bulk-disburse', 'DisbursementController@disburseBulk');
+        Route::post('/push-disburse', 'DisbursementController@disbursePush');
+        
+        Route::group(['prefix' => 'transactions'], function () {
+            Route::get('/', 'TransactionController@all');
+        });
 
-Route::group(['as' => 'api.', 'namespace' => 'App\Http\Controllers\Api'], function () {
-    Route::get('hook-logs', 'HooksController@getLogs');
-    Route::post('hook-notification/{chanel}', 'HooksController@reRoute');
-    Route::post('service-switch','SwitchController@switchChanel');
-    Route::get('service-switch','SwitchController@getSwitchChanel');
-
-    Route::group([
-        'middleware' => [
-            'portal:api'
-        ]
-    ], function () {
-        Route::any('collection/{any}', 'ProxyController@collection')->where('any', '.*');
-        Route::any('disbursement/{any}', 'ProxyController@disbursement')->where('any', '.*');
+        Route::group(['prefix' => 'wallet'], function () {
+            Route::get('/', 'WalletController@all');
+        });
     });
-});
 
-Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
-    return $request->user();
-});
-
-Route::group(['middleware' => ['throttle:api']], function () {
-    Route::post('payment/create', [MerchantController::class, 'storeSecondMethod'])->name('merchant.store-second-method');
-    Route::post('payment/merchant/create', [MerchantController::class, 'store'])->name('merchant.store');
-    Route::get('payment/merchant/verify/{referenceCode}/{secretKey}', [MerchantController::class, 'verifyPayment'])->name('merchant.verify-payment');
+    Route::group(['prefix' => 'notification'], function () {
+        Route::post('/payout/{channel}', 'NotificationController@payout');
+    });
 });

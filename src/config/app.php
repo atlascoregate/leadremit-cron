@@ -3,9 +3,7 @@
 use Illuminate\Support\Facades\Facade;
 
 return [
-    'portal_type' => env('PORTAL_TYPE', 'api'),
 
-    'callback_attempts_count' => 5,
     /*
     |--------------------------------------------------------------------------
     | Application Name
@@ -71,7 +69,7 @@ return [
     |
     */
 
-    'timezone' => env('TIMEZONE', 'Asia/Dhaka'),
+    'timezone' => 'UTC',
 
     /*
     |--------------------------------------------------------------------------
@@ -84,7 +82,7 @@ return [
     |
     */
 
-    'locale' => env('DEFAULT_LANG','en'),
+    'locale' => 'en',
 
     /*
     |--------------------------------------------------------------------------
@@ -196,8 +194,7 @@ return [
         // App\Providers\BroadcastServiceProvider::class,
         App\Providers\EventServiceProvider::class,
         App\Providers\RouteServiceProvider::class,
-        Spatie\Permission\PermissionServiceProvider::class,
-        Mailjet\LaravelMailjet\MailjetServiceProvider::class,
+
     ],
 
     /*
@@ -212,13 +209,7 @@ return [
     */
 
     'aliases' => Facade::defaultAliases()->merge([
-        'SEOMeta'       => Artesaos\SEOTools\Facades\SEOMeta::class,
-        'OpenGraph'     => Artesaos\SEOTools\Facades\OpenGraph::class,
-        'Twitter'       => Artesaos\SEOTools\Facades\TwitterCard::class,
-        'JsonLd'        => Artesaos\SEOTools\Facades\JsonLd::class,
-        'JsonLdMulti'   => Artesaos\SEOTools\Facades\JsonLdMulti::class,
-        'SEO'           => Artesaos\SEOTools\Facades\SEOTools::class,
-        'Mailjet'       => Mailjet\LaravelMailjet\Facades\Mailjet::class,
+        // 'ExampleClass' => App\Example\ExampleClass::class,
     ])->toArray(),
 
 ];

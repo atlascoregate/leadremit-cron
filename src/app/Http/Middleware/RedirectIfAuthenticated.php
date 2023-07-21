@@ -23,12 +23,6 @@ class RedirectIfAuthenticated
 
         foreach ($guards as $guard) {
             if (Auth::guard($guard)->check()) {
-                if (Auth::user()->role == 'admin') {
-                    return to_route('admin.dashboard.index');
-                }
-                if (Auth::user()->role == 'user') {
-                    return to_route('user.dashboard.index');
-                }
                 return redirect(RouteServiceProvider::HOME);
             }
         }

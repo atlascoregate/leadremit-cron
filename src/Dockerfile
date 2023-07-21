@@ -36,5 +36,3 @@ COPY /src ./
 RUN composer update --no-dev --no-interaction
 
 RUN service apache2 restart
-
-
