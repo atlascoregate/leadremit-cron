@@ -2,21 +2,18 @@
 
 namespace App\Models;
 
-use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
-use Laravel\Sanctum\HasApiTokens;
-use Spatie\Permission\Traits\HasRoles;
-use DB;
-use Str;
+// use Illuminate\Contracts\Auth\MustVerifyEmail;
 
-class User extends Authenticatable 
+use App\Enum\Channel;
+use App\Enum\LogType;
+use Laravel\Passport\HasApiTokens;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+
+class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable,HasRoles;
+    use HasApiTokens, HasFactory, Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -25,96 +22,77 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'name',
-        'avatar',
-        'username',
-        'phone',
         'email',
-        'currency_id',
-        'role',
-        'wallet',
-        'status',
-        'meta',
-        'public_key',
-        'secret_key',
-        'qr',
         'password',
-        'ip_address',
-        'last_login_at',
-        'kyc_verified_at',
-        'is_email_verified'
     ];
 
+    /**
+     * The attributes that should be hidden for serialization.
+     *
+     * @var array<int, string>
+     */
     protected $hidden = [
         'password',
         'remember_token',
     ];
 
+    /**
+     * The attributes that should be cast.
+     * @var array<string, string>
+     */
     protected $casts = [
         'email_verified_at' => 'datetime',
-        'last_login_at' => 'datetime',
-        'kyc_verified_at' => 'datetime',
-        'meta' => 'json'
     ];
 
-    public function currency(): BelongsTo
+    public function checkAccount($net_amount)
     {
-        return $this->belongsTo(Currency::class);
+        return ($this->wallet >= $net_amount);
     }
 
-    public function banks(): HasMany
+    public function debitAccount($transaction)
     {
-        return $this->hasMany(UserBank::class);
+        $description = 'Payout for transaction with reference no : ' . $transaction->reference;
+        $this->log($transaction, $description, LogType::DEBIT);
+        $this->wallet = $this->wallet - $transaction->net_amount;
+        $this->save();
+        return $this;
     }
 
-    public function deposits(): HasMany
+    public function creditAccount($transaction)
     {
-        return $this->hasMany(Deposit::class);
+        $description = 'Deposit for transaction with reference no : ' . $transaction->reference;
+        $this->log($transaction, $description,  LogType::CREDIT);
+        $this->wallet = $this->wallet + $transaction->net_amount;
+        $this->save();
+        return $this;
     }
 
-    public function payouts(): HasMany
+    public function reverseAccount($transaction)
     {
-        return $this->hasMany(Payout::class);
+        $description = 'Reversal for transaction with reference no : ' . $transaction->reference;
+        $this->log($transaction, $description,  LogType::CREDIT);
+        $this->wallet = $this->wallet + ($transaction->net_amount);
+        $this->save();
+        $transaction->is_reversed = true;
+        $transaction->save();
+        return $this;
     }
 
-    public function transactions(): HasMany
+    public function log($transaction, $description, $type)
     {
-        return $this->hasMany(Transaction::class);
-    }
+        $log = new WalletLog();
+        $log->transaction_id = $transaction->id;
+        $log->transaction_reference= $transaction->reference;
+        $log->transaction_source = 'payout';
+        $log->user_id = $this->id;
+        $log->amount = $transaction->net_amount; //this is the total amount i.e actual amount gain commission
+        $log->description = $description;
+        $log->previous_bal = $this->wallet;
+        $log->current_bal = $type == LogType::DEBIT ? $this->wallet - $transaction->net_amount :  $this->wallet + $transaction->net_amount;
+        $log->type = $type;
+        $log->chanel =  $transaction->chanel;
+        $log->save();
 
-    public function kycMethods(): BelongsToMany
-    {
-        return $this->belongsToMany(KycMethod::class)->withPivot('kyc_method_id');
-    }
-
-    public function kycRequests(): HasMany
-    {
-        return $this->hasMany(KycRequest::class);
-    }
-
-    public function getCountryAttribute()
-    {
-        return $this->currency->country_name ?? null;
-    }
-
-    public function getAttribute($key): mixed
-    {
-        $attribute = parent::getAttribute($key);
-
-        if ($attribute === null && array_key_exists($key, $this->meta ?? [])) {
-            return $this->meta[$key];
-        }
-
-        return $attribute;
-    }
-
-    protected static function boot()
-    {
-        parent::boot();
-
-        static::creating(function (self $user){
-            $user->public_key = "PUBLIC-". Str::random(32);
-            $user->secret_key = "SECRET-". Str::random(32);
-            $user->qr = Str::random(32);
-        });
+        return $log;
     }
 }

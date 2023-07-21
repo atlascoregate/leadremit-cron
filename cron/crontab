@@ -1,1 +1,0 @@
-* * * * * cd /var/www/html && php artisan webhook:run >> /dev/stdout 2>&1 ;

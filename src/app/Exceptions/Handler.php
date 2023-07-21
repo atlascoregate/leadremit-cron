@@ -2,8 +2,10 @@
 
 namespace App\Exceptions;
 
-use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Exception;
 use Throwable;
+use App\Utilities\Helpers;
+use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 
 class Handler extends ExceptionHandler
 {
@@ -46,5 +48,17 @@ class Handler extends ExceptionHandler
         $this->reportable(function (Throwable $e) {
             //
         });
+    }
+
+    public function render($request, Throwable $exception)
+    {   
+        $env = config('app.env');
+        if ($env == 'production' && $exception instanceof Exception) {
+        // if ($exception instanceof Exception) {
+            $code = $exception->getCode();
+            if ($code == 0 || $code > 500 || $code < 200) $code = 500;
+            return (new Helpers())->errorResponder(null, $code, $exception->getMessage());
+        }
+        return parent::render($request, $exception);
     }
 }
