@@ -4,12 +4,14 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 
+use App\Enum\BalanceTypes;
 use App\Enum\Channel;
 use App\Enum\LogType;
 use Laravel\Passport\HasApiTokens;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class User extends Authenticatable
 {
@@ -46,8 +48,9 @@ class User extends Authenticatable
 
     public function checkAccount($net_amount)
     {
-        return ($this->wallet >= $net_amount);
+        return ($this->balance(BalanceTypes::AVAILABLE_BALANCE) >= $net_amount);
     }
+
 
     public function debitAccount($transaction)
     {
@@ -95,4 +98,16 @@ class User extends Authenticatable
 
         return $log;
     }
+
+    public function currency(): BelongsTo
+    {
+        return $this->belongsTo(Currency::class);
+    }
+
+    public function balance(string $balanceType)
+    {
+        return $this->hasOne(Wallet::class)->value($balanceType) ?? 0;
+    }
+
+
 }

@@ -31,7 +31,8 @@ class VFDTransfer extends VFD
             $this->data
         );
         $this->user->debitAccount($transaction);
-        dispatch(new DisbursementJob($transaction));
+        // dispatch(new DisbursementJob($transaction));
+        DisbursementJob::dispatch($transaction)->onConnection('disbursement')->onQueue('disbursement');
         return $transaction;
     }
 
