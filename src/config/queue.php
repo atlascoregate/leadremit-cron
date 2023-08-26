@@ -2,18 +2,6 @@
 
 return [
 
-    /*
-    |--------------------------------------------------------------------------
-    | Default Queue Connection Name
-    |--------------------------------------------------------------------------
-    |
-    | Laravel's queue API supports an assortment of back-ends via a single
-    | API, giving you convenient access to each back-end using the same
-    | syntax for every one. Here you may define a default connection.
-    |
-    */
-
-    'default' => env('QUEUE_CONNECTION', 'sync'),
 
     /*
     |--------------------------------------------------------------------------
@@ -34,12 +22,43 @@ return [
             'driver' => 'sync',
         ],
 
-        'database' => [
+        'core' => [
             'driver' => 'database',
-            'table' => 'disbursements_jobs',
-            'queue' => 'default',
+            'table' => 'jobs',
+            'queue' => 'core',
             'retry_after' => 90,
             'after_commit' => false,
+            'failed' => [
+                'driver' => 'database-uuids',
+                'database' => env('DB_CONNECTION', 'mysql'),
+                'table' => 'failed_jobs',
+            ],
+        ],
+
+        'disbursement' => [
+            'driver' => 'database',
+            'table' => 'disbursements_jobs',
+            'queue' => 'disbursement',
+            'retry_after' => 90,
+            'after_commit' => false,
+            'failed' => [
+                'driver' => 'database-uuids',
+                'database' => env('DB_CONNECTION', 'mysql'),
+                'table' => 'disbursements_failed_jobs',
+            ],
+        ],
+
+        'collection' => [
+            'driver' => 'database',
+            'table' => 'collections_jobs',
+            'queue' => 'collection',
+            'retry_after' => 90,
+            'after_commit' => false,
+            'failed' => [
+                'driver' => 'database-uuids',
+                'database' => env('DB_CONNECTION', 'mysql'),
+                'table' => 'collections_failed_jobs',
+            ],
         ],
 
         'beanstalkd' => [
@@ -71,23 +90,6 @@ return [
             'after_commit' => false,
         ],
 
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Failed Queue Jobs
-    |--------------------------------------------------------------------------
-    |
-    | These options configure the behavior of failed queue job logging so you
-    | can control which database and table are used to store the jobs that
-    | have failed. You may change them to any database / table you wish.
-    |
-    */
-
-    'failed' => [
-        'driver' => env('QUEUE_FAILED_DRIVER', 'database-uuids'),
-        'database' => env('DB_CONNECTION', 'mysql'),
-        'table' => 'disbursements_failed_jobs',
     ],
 
 ];
