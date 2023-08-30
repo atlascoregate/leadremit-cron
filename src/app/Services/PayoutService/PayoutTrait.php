@@ -158,7 +158,6 @@ trait PayoutTrait
 
         } else if ($this->isSuccessfull($response)) {
             //complete debit leg
-            
             $this->completeDebit($transaction, $user);
 
             $transaction = $this->updateTransaction($transaction, $response, TransactionStatus::SUCCESSFUL, $recipient);
@@ -194,9 +193,9 @@ trait PayoutTrait
     {
         $transaction->status = $status;
         $transaction->provider_status = isset($response->error)  ? $response->error : (isset($response->message) ? $response->message : null);
-        $transaction->provider_reference = isset($response->data) ? $response->data->reference : 0;
+        $transaction->provider_reference = isset($response->data) ? $response->data->internalReference : 0;
         $transaction->account_reference = isset($response->data) ? $response->data->channel : 0;
-        $transaction->session_id = isset($response->data) ? $response->data->sessionId : null;
+        $transaction->session_id = isset($response->data) ? $response->data->processorReference : null;
         $transaction->save();
         return $transaction;
     }
