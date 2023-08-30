@@ -26,7 +26,7 @@ class DisbursementController extends Controller
             $transaction = SwitchService::requery($transaction);
         }
 
-        $transaction = $transaction->cleanResponse();
+        $transaction = $transaction->cleanResponseDisbursement();
         return $this->successResponder($transaction);
     }
 
@@ -42,7 +42,7 @@ class DisbursementController extends Controller
             ->get();
         foreach ($transactions as $transaction) {
             $transaction = SwitchService::processQueueDisbursement($transaction);
-            $unit_response = $transaction->cleanResponse();
+            $unit_response = $transaction->cleanResponseDisbursement();
             array_push($response, $unit_response);
         }
         return $this->successResponder($response);
@@ -82,7 +82,7 @@ class DisbursementController extends Controller
         if (!$wallet) return $this->errorResponder(null, 403, 'Insufficient funds to complete payout');
 
         $transaction = SwitchService::disburse($user, $data, $reference, $charge);
-        $response = $transaction->cleanResponse();
+        $response = $transaction->cleanResponseDisbursement();
         return $this->successResponder($response);
     }
 
@@ -101,7 +101,7 @@ class DisbursementController extends Controller
             if (!$wallet) return $this->errorResponder(null, 403, 'Insufficient funds to complete bulk payout');
 
             $transaction = SwitchService::queueDisbursement($user, $data, $reference, $charge);
-            $unit_response = $transaction->cleanResponse();
+            $unit_response = $transaction->cleanResponseDisbursement();
             array_push($response, $unit_response);
         }
 
