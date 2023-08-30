@@ -186,7 +186,7 @@ trait PayoutTrait
             'enable_webhook' => $user->enable_webhook,
             'chanel' => Channel::PAYOUT_SERVICE,
         ];
-        return Transaction::logTransaction($txn_data);
+        return Transaction::logDisbursementTransaction($txn_data);
     }
 
 
