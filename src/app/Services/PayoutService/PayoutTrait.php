@@ -89,13 +89,13 @@ trait PayoutTrait
 
     public function isSuccessfull($response)
     {
-        return isset($response->status) && $response->status == TransactionStatus::SUCCESS ;
+        return isset($response->status) && in_array(strtolower($response->status), [strtolower(TransactionStatus::SUCCESS), strtolower(TransactionStatus::COMPLETED)]);
     }
 
 
     public function isFailed($response)
     {
-        return isset($response->status) && $response->status != TransactionStatus::SUCCESS ;
+        return isset($response->status) && !in_array(strtolower($response->status), [strtolower(TransactionStatus::SUCCESS), strtolower(TransactionStatus::COMPLETED)]);
     }
 
     public function isFailedHook($response)
@@ -110,13 +110,6 @@ trait PayoutTrait
     }
 
 
-    protected function getCharge($user, $amount)
-    {
-        $charge = Charge::where('user_id', $user->id)
-            ->where('transaction_type', 'PAYOUT')
-            ->first();
-        return $charge ? $charge->charge : 20;
-    }
 
     public function checkTransaction($reference)
     {
@@ -128,15 +121,16 @@ trait PayoutTrait
 
     public function transferDTO($recipient, $data, $user, $reference)
     {
+        $meta = json_decode($user->meta);
+        $businessName = $meta->business_name;
         $payload = [
-
             "reference" => $reference,
             "narration" => 'Payment with reference no : ' . $reference,
             "amount" => $data['amount'],
             "bankCode" =>  $data['bank_code'],
             "accountNumber" => $recipient->account_number,
-            "merchantName" => $this->constant('merchant_name'),
-            "merchantCode" =>  $this->constant('merchant_code')
+            "merchantName" => $businessName,
+            "merchantCode" =>  $user->username
         ];
         return $payload;
     }
@@ -203,7 +197,9 @@ trait PayoutTrait
 
     public function updateRecipient($transaction, $recipient)
     {
-        $transaction->recipient_name = $recipient->account_name;
+        $transactionRecipient = json_decode($transaction->recipient);
+        $transactionRecipient->recipient_name = $recipient->account_name;
+        $transaction->recipient = json_encode($transactionRecipient);
         $transaction->save();
         return $transaction;
     }
@@ -251,6 +247,18 @@ trait PayoutTrait
             ]
         ];
         WalletJob::dispatch($transactionData, $user, LogType::DISBURSEMENT_DEBIT)->onConnection('disbursement')->onQueue('disbursement');;
+    }
+
+
+    public function invalidRecipientHandler($transaction)
+    {
+        $user = User::find($transaction->user_id);
+        $transaction->status = TransactionStatus::FAILED;
+        $transaction->narration = 'Account Not Found';
+        $transaction->save();
+        $this->reverseDebit($transaction, $user);
+        throw new ApiException($transaction->narration);
+        return $transaction;
     }
 
 }
