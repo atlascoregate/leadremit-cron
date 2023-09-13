@@ -38,7 +38,7 @@ class DisbursementController extends Controller
     public function disbursePush(Request $request)
     {
         $response = [];
-        $transactions = Transaction::where(['status'=> TransactionStatus::PENDING, 'transaction_type' => TransactionTypes::PAYOUT])
+        $transactions = Transaction::where(['status'=> TransactionStatus::PENDING, 'transaction_type' => TransactionTypes::TRANSFER])
             ->get();
         foreach ($transactions as $transaction) {
             $transaction = SwitchService::processQueueDisbursement($transaction);
@@ -55,7 +55,7 @@ class DisbursementController extends Controller
         $user = $this->getUser();
         $reference = $data['customer_reference'] ?? Helpers::tnxReference();
 
-        $referenceCheck = Transaction::where(['user_id'=> $user->id, 'reference' => $reference, 'transaction_type' => TransactionTypes::PAYOUT])->first();
+        $referenceCheck = Transaction::where(['user_id'=> $user->id, 'reference' => $reference, 'transaction_type' => TransactionTypes::TRANSFER])->first();
 
         if(!empty($referenceCheck)) return $this->errorResponder(null, 400, 'Transaction validation error / Duplicate Reference');
 
