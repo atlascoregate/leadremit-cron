@@ -41,17 +41,7 @@ class SwitchService
 
     public  static function processQueueDisbursement($transaction)
     {
-        $service = (new self)->getService(Services::PAYOUT);
-        switch ($service) {
-            case (Channel::VFD);
-                return (new VFDTransferProcessor($transaction))->processQueue();
-            case (Channel::FINCRA);
-                return (new FincraTransferProcessor($transaction))->processQueue();
-            case (Channel::PAYOUT_SERVICE);
-                return (new PayoutTransferProcessor($transaction))->processQueue();
-            default;
-                return (new PayoutTransferProcessor($transaction))->processQueue();
-        }
+        return (new PayoutTransferProcessor($transaction))->processQueue();
     }
 
     public  static function requery($transaction)
