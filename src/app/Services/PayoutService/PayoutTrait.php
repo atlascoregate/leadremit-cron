@@ -225,7 +225,7 @@ trait PayoutTrait
             "walletLogData" => [
                 "transaction_id" => $transaction->id,
                 "description" => "Reversal for - Disbursement with reference no : ". $transaction->reference,
-                "chanel" => Channel::PAYOUT_SERVICE,
+                "chanel" => $transaction->channel,
                 "transaction_type" => "disbursement"
             ]
         ];
@@ -242,7 +242,7 @@ trait PayoutTrait
             "walletLogData" => [
                 "transaction_id" => $transaction->id,
                 "description" => "Disbursement for transaction with reference no : ". $transaction->reference,
-                "chanel" => Channel::PAYOUT_SERVICE,
+                "chanel" => $transaction->channel,
                 "transaction_type" => "disbursement"
             ]
         ];
