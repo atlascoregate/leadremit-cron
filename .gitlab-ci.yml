@@ -131,7 +131,11 @@ deploy-staging:
     - yum -y install jq
   script:
     - echo ${DOCKER_REGISTRY}/${APP_NAME}:$CI_PIPELINE_IID
-    - | LOG_CONFIGURATION='{"logDriver": "syslog","options": { "syslog-address": "tcp://${PAPERTRAIL_HOST}:${PAPERTRAIL_PORT}", "tag": "${PAPERTRAIL_TAG}"}}'
+    - | LOG_CONFIGURATION='{
+      "logDriver": "syslog",
+      "options": { "syslog-address": "tcp://${PAPERTRAIL_HOST}:${PAPERTRAIL_PORT}", "tag": "${PAPERTRAIL_TAG}"
+      }
+      }'
 
     - TASK_DEFINITION=$(aws ecs describe-task-definition --task-definition "$TASK_DEFINITION_NAME" --region "${AWS_DEFAULT_REGION}")
 
