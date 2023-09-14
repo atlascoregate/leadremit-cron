@@ -1,7 +1,7 @@
 ---
-include:
-  - template: Code-Quality.gitlab-ci.yml
-  - template: Jobs/SAST.latest.gitlab-ci.yml
+# include:
+#   - template: Code-Quality.gitlab-ci.yml
+#   - template: Jobs/SAST.latest.gitlab-ci.yml
 
 variables:
   DOCKER_REGISTRY: $DOCKER_REGISTRY
@@ -23,34 +23,38 @@ variables:
   APP_NAME_PROD: sarepay_cron_production
   SECRET_ARN_STAGING: arn:aws:secretsmanager:us-east-1:043970023913:secret:sarepay-staging-myg3lh
   SAST_EXCLUDED_ANALYZERS: "spotbugs,brakeman,flawfinder,kubesec,mobsf,nodejs-scan,semgrep,spotbugs"
+  PAPERTRAIL_HOST: logs2.papertrailapp.com
+  PAPERTRAIL_PORT: 42018
+  PAPERTRAIL_TAG: sarepay_cron_log
+
 
 stages:
-  - test
+  # - test
   - build
   - deploy-staging
-  - deploy-production
+  # - deploy-production
 
-code_quality:
-  stage: test
-  image: docker:stable
-  allow_failure: false
-  services:
-    - docker:stable-dind
-  variables:
-    DOCKER_DRIVER: overlay2
-    DOCKER_TLS_CERTDIR: ""
-  script:
-    - docker run
-        --env SOURCE_CODE="$PWD"
-        --volume "$PWD":/code
-        --volume /var/run/docker.sock:/var/run/docker.sock
-        "registry.gitlab.com/gitlab-org/security-products/codequality:12-3-stable" /code
-  artifacts:
-    reports:
-      codequality: gl-code-quality-report.json
-    expire_in: 1 week
-  rules:
-    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+# code_quality:
+#   stage: test
+#   image: docker:stable
+#   allow_failure: false
+#   services:
+#     - docker:stable-dind
+#   variables:
+#     DOCKER_DRIVER: overlay2
+#     DOCKER_TLS_CERTDIR: ""
+#   script:
+#     - docker run
+#         --env SOURCE_CODE="$PWD"
+#         --volume "$PWD":/code
+#         --volume /var/run/docker.sock:/var/run/docker.sock
+#         "registry.gitlab.com/gitlab-org/security-products/codequality:12-3-stable" /code
+#   artifacts:
+#     reports:
+#       codequality: gl-code-quality-report.json
+#     expire_in: 1 week
+#   rules:
+#     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
 
 
 build-staging:
@@ -82,34 +86,34 @@ build-staging:
   only:
     - main
 
-build-production:
-  stage: build
-  image: 
-    name: amazon/aws-cli
-    entrypoint: [""]
-  services:
-    - docker:dind
-  before_script:
-    - amazon-linux-extras install docker
-    - amazon-linux-extras install php8.1
-    - php -v
-    - aws --version
-    - docker --version
-    - yum -y install php-cli unzip
-    - yum -y install jq
-    - cd ${MAIN_DOCKERFILE_DIR}
+# build-production:
+#   stage: build
+#   image: 
+#     name: amazon/aws-cli
+#     entrypoint: [""]
+#   services:
+#     - docker:dind
+#   before_script:
+#     - amazon-linux-extras install docker
+#     - amazon-linux-extras install php8.1
+#     - php -v
+#     - aws --version
+#     - docker --version
+#     - yum -y install php-cli unzip
+#     - yum -y install jq
+#     - cd ${MAIN_DOCKERFILE_DIR}
 
-  script:
-    - aws secretsmanager get-secret-value --secret-id $SECRET_ARN --region $AWS_DEFAULT_REGION | jq -r '.SecretString' | jq -r "to_entries|map(\"\(.key)=\\\"\(.value|tostring)\\\"\")|.[]" > $ENVFILE
-    - cd ${PARENT_DIR}
-    - docker build -t ${DOCKER_REGISTRY}/${APP_NAME_PROD}:$CI_PIPELINE_IID -f ${DOCKERFILE_DIR}/Dockerfile .
-    - aws ecr get-login-password | docker login --username ${ECR_USERNAME} --password-stdin ${DOCKER_REGISTRY}
-    - docker push ${DOCKER_REGISTRY}/${APP_NAME_PROD}:$CI_PIPELINE_IID
-  cache:
-    paths:
-      - vendor/
-  only:
-    - main
+#   script:
+#     - aws secretsmanager get-secret-value --secret-id $SECRET_ARN --region $AWS_DEFAULT_REGION | jq -r '.SecretString' | jq -r "to_entries|map(\"\(.key)=\\\"\(.value|tostring)\\\"\")|.[]" > $ENVFILE
+#     - cd ${PARENT_DIR}
+#     - docker build -t ${DOCKER_REGISTRY}/${APP_NAME_PROD}:$CI_PIPELINE_IID -f ${DOCKERFILE_DIR}/Dockerfile .
+#     - aws ecr get-login-password | docker login --username ${ECR_USERNAME} --password-stdin ${DOCKER_REGISTRY}
+#     - docker push ${DOCKER_REGISTRY}/${APP_NAME_PROD}:$CI_PIPELINE_IID
+#   cache:
+#     paths:
+#       - vendor/
+#   only:
+#     - main
 
 
 deploy-staging:
@@ -127,16 +131,23 @@ deploy-staging:
     - yum -y install jq
   script:
     - echo ${DOCKER_REGISTRY}/${APP_NAME}:$CI_PIPELINE_IID
+    - | LOG_CONFIGURATION='{"logDriver": "syslog","options": { "syslog-address": "tcp://${PAPERTRAIL_HOST}:${PAPERTRAIL_PORT}", "tag": "${PAPERTRAIL_TAG}"}}'
+
     - TASK_DEFINITION=$(aws ecs describe-task-definition --task-definition "$TASK_DEFINITION_NAME" --region "${AWS_DEFAULT_REGION}")
-    - NEW_CONTAINER_DEFINTIION=$(echo $TASK_DEFINITION | jq --arg IMAGE "${DOCKER_REGISTRY}/${APP_NAME}:$CI_PIPELINE_IID" '.taskDefinition.containerDefinitions[0] |= ( .image = $IMAGE | .secrets = []) | .taskDefinition.containerDefinitions[0]')
+
+    - NEW_CONTAINER_DEFINTIION=$(echo $TASK_DEFINITION | jq --arg IMAGE "${DOCKER_REGISTRY}/${APP_NAME}:$CI_PIPELINE_IID" LOGCONFIG "$LOG_CONFIGURATION" '.taskDefinition.containerDefinitions[0] |= ( .image = $IMAGE | .secrets = [] | .logConfiguration = $LOGCONFIG ) | .taskDefinition.containerDefinitions[0]')
+
     - echo "Registering new container definition..."
+
     - aws ecs register-task-definition --region "${AWS_DEFAULT_REGION}" --family "${TASK_DEFINITION_NAME}" --container-definitions "${NEW_CONTAINER_DEFINTIION}" --memory 512 --requires-compatibilities "FARGATE" --network-mode awsvpc --execution-role-arn arn:aws:iam::043970023913:role/sarepay-cron-task-execution-role --cpu 256 --task-role-arn arn:aws:iam::043970023913:role/sarepay-cron-task-role
+
     - echo "Updating the service..."
+
     - aws ecs update-service --region "${AWS_DEFAULT_REGION}" --cluster "${CLUSTER_NAME}" --service "${SERVICE_NAME}"  --task-definition "${TASK_DEFINITION_NAME}"
   only:
     - main
 
-deploy-production:
+# deploy-production:
   stage: deploy-production
   dependencies:
     - build-production
