@@ -133,10 +133,11 @@ deploy-staging:
     - echo ${DOCKER_REGISTRY}/${APP_NAME}:$CI_PIPELINE_IID
     - |
       LOG_CONFIGURATION='{
-        "logDriver": "syslog",
+        "logDriver": "awsfirelens",
         "options": {
-          "syslog-address": "tcp://${PAPERTRAIL_HOST}:${PAPERTRAIL_PORT}",
-          "tag": "${PAPERTRAIL_TAG}"
+          "Name": "syslog",
+          "Host": "${PAPERTRAIL_HOST}",
+          "Port": "${PAPERTRAIL_PORT}"
         }
       }'
 
