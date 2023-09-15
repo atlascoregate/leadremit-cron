@@ -133,22 +133,15 @@ deploy-staging:
       LOG_CONFIGURATION='{
         "logDriver": "awsfirelens",
         "options": {
-          "Name": "fluentd",
-          "Host": "${PAPERTRAIL_HOST}",
-          "Port": "${PAPERTRAIL_PORT}"
+          "@type": "papertrail"
+          "papertrail_host": "${PAPERTRAIL_HOST}",
+          "papertrail_port": "${PAPERTRAIL_PORT}"
         }
       }'
 
-    - echo -e '<source>\n  @type forward\n  port 24224\n  bind 0.0.0.0\n</source>\n\n<match **>\n  @type stdout\n</match>\n\n<match **>\n  @type syslog\n  host $PAPERTRAIL_HOST\n  port $PAPERTRAIL_PORT\n  tag fluentd\n</match>' > fluent.conf
-
-
     - |
       FIRELENS_CONFIGURATION='{
-        "type": "fluentd",
-        "options": {
-          "config-file-type": "file",
-          "config-file-value": "/etc/fluentd/fluent.conf"
-        }
+        "type": "fluentd"
       }'
 
     - TASK_DEFINITION=$(aws ecs describe-task-definition --task-definition "$TASK_DEFINITION_NAME" --region "${AWS_DEFAULT_REGION}")
