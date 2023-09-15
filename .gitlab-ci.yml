@@ -146,8 +146,8 @@ deploy-staging:
       FIRELENS_CONFIGURATION='{
         "type": "fluentd",
         "options": {
-          "config-file-type": "s3",
-          "config-file-value": "arn:aws:s3:::sarepay-kyc/fluent.conf"
+          "config-file-type": "file",
+          "config-file-value": "/etc/fluentd/fluent.conf"
         }
       }'
 
