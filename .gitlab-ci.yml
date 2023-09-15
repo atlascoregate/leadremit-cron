@@ -141,9 +141,18 @@ deploy-staging:
         }
       }'
 
+    - |
+      FIRELENS_CONFIGURATION='{
+        "type": "fluentd",
+        "options": {
+          "config-file-type": "file",
+          "config-file-value": "/fluentd/etc/fluent.conf"
+        }
+      }'
+
     - TASK_DEFINITION=$(aws ecs describe-task-definition --task-definition "$TASK_DEFINITION_NAME" --region "${AWS_DEFAULT_REGION}")
 
-    - NEW_CONTAINER_DEFINTIION=$(echo $TASK_DEFINITION | jq --arg IMAGE "${DOCKER_REGISTRY}/${APP_NAME}:$CI_PIPELINE_IID" --argjson LOGCONFIG "$LOG_CONFIGURATION" '.taskDefinition.containerDefinitions[0] |= ( .image = $IMAGE | .secrets = [] | .logConfiguration = $LOGCONFIG ) | .taskDefinition.containerDefinitions[0]')
+    - NEW_CONTAINER_DEFINTIION=$(echo $TASK_DEFINITION | jq --arg IMAGE "${DOCKER_REGISTRY}/${APP_NAME}:$CI_PIPELINE_IID" --argjson LOGCONFIG "$LOG_CONFIGURATION" --argjson FIRELENSCONFIG "$FIRELENS_CONFIGURATION" '.taskDefinition.containerDefinitions[0] |= ( .image = $IMAGE | .secrets = [] | .logConfiguration = $LOGCONFIG | .firelensConfiguration = $FIRELENSCONFIG ) | .taskDefinition.containerDefinitions[0]')
 
     - echo "Registering new container definition..."
 
