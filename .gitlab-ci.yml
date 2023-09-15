@@ -23,7 +23,8 @@ variables:
   APP_NAME_PROD: sarepay_cron_production
   SECRET_ARN_STAGING: arn:aws:secretsmanager:us-east-1:043970023913:secret:sarepay-staging-myg3lh
   # SAST_EXCLUDED_ANALYZERS: "spotbugs,brakeman,flawfinder,kubesec,mobsf,nodejs-scan,semgrep,spotbugs"
-
+  PAPERTRAIL_HOST: logs2.papertrailapp.com
+  PAPERTRAIL_PORT: 42018
 
 stages:
   # - test
@@ -133,15 +134,20 @@ deploy-staging:
         "logDriver": "awsfirelens",
         "options": {
           "Name": "fluentd"
+          "Host": "${PAPERTRAIL_HOST}",
+          "Port": "${PAPERTRAIL_PORT}"
         }
       }'
+
+    - echo -e '<source>\n  @type forward\n  port 24224\n  bind 0.0.0.0\n</source>\n\n<match **>\n  @type stdout\n</match>\n\n<match **>\n  @type syslog\n  host $PAPERTRAIL_HOST\n  port $PAPERTRAIL_PORT\n  tag fluentd\n</match>' > fluent.conf
+
 
     - |
       FIRELENS_CONFIGURATION='{
         "type": "fluentd",
         "options": {
-          "config-file-type": "file",
-          "config-file-value": "/fluentd/etc/fluent.conf"
+          "config-file-type": "s3",
+          "config-file-value": "arn:aws:s3:::sarepay-kyc/fluent.conf"
         }
       }'
 
