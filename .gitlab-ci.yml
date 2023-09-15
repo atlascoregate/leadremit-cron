@@ -133,7 +133,7 @@ deploy-staging:
       LOG_CONFIGURATION='{
         "logDriver": "awsfirelens",
         "options": {
-          "Name": "fluentd"
+          "Name": "fluentd",
           "Host": "${PAPERTRAIL_HOST}",
           "Port": "${PAPERTRAIL_PORT}"
         }
