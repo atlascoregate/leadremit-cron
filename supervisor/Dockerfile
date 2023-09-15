@@ -47,6 +47,8 @@ RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local
 
 COPY /src ./
 
+COPY /supervisor/fluent.conf /fluentd/etc/fluent.conf
+
 RUN composer update --no-dev --no-interaction
 
 RUN service apache2 restart
