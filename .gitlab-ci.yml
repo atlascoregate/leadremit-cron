@@ -133,7 +133,7 @@ deploy-staging:
       LOG_CONFIGURATION='{
         "logDriver": "awsfirelens",
         "options": {
-          "@type": "papertrail"
+          "@type": "papertrail",
           "papertrail_host": "${PAPERTRAIL_HOST}",
           "papertrail_port": "${PAPERTRAIL_PORT}"
         }
