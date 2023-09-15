@@ -23,9 +23,6 @@ variables:
   APP_NAME_PROD: sarepay_cron_production
   SECRET_ARN_STAGING: arn:aws:secretsmanager:us-east-1:043970023913:secret:sarepay-staging-myg3lh
   # SAST_EXCLUDED_ANALYZERS: "spotbugs,brakeman,flawfinder,kubesec,mobsf,nodejs-scan,semgrep,spotbugs"
-  PAPERTRAIL_HOST: logs2.papertrailapp.com
-  PAPERTRAIL_PORT: 42018
-  PAPERTRAIL_TAG: sarepay_cron_log
 
 
 stages:
@@ -135,9 +132,7 @@ deploy-staging:
       LOG_CONFIGURATION='{
         "logDriver": "awsfirelens",
         "options": {
-          "Name": "syslog",
-          "Host": "${PAPERTRAIL_HOST}",
-          "Port": "${PAPERTRAIL_PORT}"
+          "Name": "fluentd"
         }
       }'
 
