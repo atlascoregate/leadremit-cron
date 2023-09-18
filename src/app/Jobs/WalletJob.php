@@ -6,12 +6,12 @@ use App\Enum\LogType;
 use App\Models\User;
 use App\Services\AccountingService;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
+use Cronitor;
 
 class WalletJob implements ShouldQueue
 {
@@ -37,46 +37,64 @@ class WalletJob implements ShouldQueue
      */
     public function handle()
     {
-        $transaction = json_decode(json_encode($this->transaction)); //this takes care of nested array
-        $action = $this->action;
 
-        ##Core (Wallet Transfer)
-        if($action == LogType::WALLET_TRANSFER_CREDIT_BENEFICIARY)
-        {
-            return AccountingService::creditBeneficiary($transaction->amount, $this->user, $this->beneficiaryUser, $transaction->walletLogData);
-        }
+        $cronitor = new Cronitor\Client(config('services.cronitor.api_key'));
+        $taskName = config('services.cronitor.taskname');
+        $monitor = $cronitor->monitor($taskName);
+        $series = microtime(true);
+        $monitor->ping(['state' => 'run', 'series' => $series]);
+        
+        try {
+            $transaction = json_decode(json_encode($this->transaction)); //this takes care of nested array
+            $action = $this->action;
+            ##Core (Wallet Transfer)
+            if($action == LogType::WALLET_TRANSFER_CREDIT_BENEFICIARY)
+            {
+                $walletJob = AccountingService::creditBeneficiary($transaction->amount, $this->user, $this->beneficiaryUser, $transaction->walletLogData);
+            }
 
-        if($action == LogType::WALLET_TRANSFER_DEBIT_SENDER)
-        {
-            return AccountingService::debitSender($transaction->amount, $this->user, $transaction->walletLogData);
-        }
+            if($action == LogType::WALLET_TRANSFER_DEBIT_SENDER)
+            {
+                $walletJob = AccountingService::debitSender($transaction->amount, $this->user, $transaction->walletLogData);
+            }
 
-        if($action == LogType::WALLET_TRANSFER_REVERSE)
-        {
-            return AccountingService::reverseWalletTransfer($transaction->amount, $this->user, $transaction->walletLogData);
-        }
+            if($action == LogType::WALLET_TRANSFER_REVERSE)
+            {
+                $walletJob = AccountingService::reverseWalletTransfer($transaction->amount, $this->user, $transaction->walletLogData);
+            }
+
+            // ##Disbursement
+            if($action == LogType::DEBIT) 
+            {
+                $walletJob = AccountingService::debitWallet($transaction->amount, $this->user, $transaction->walletLogData);
+            }
+            if($action == LogType::DISBURSEMENT_DEBIT)
+            {
+                $walletJob = AccountingService::chargeWallet($transaction->amount, $this->user, $transaction->walletLogData);
+            }
+
+            if($action == LogType::REVERSE_DEBIT)
+            {
+                $walletJob = AccountingService::reverseWalletDebit($transaction->amount, $this->user, $transaction->walletLogData);
+            }
 
 
-        ##Disbursement
-        if($action == LogType::DEBIT) 
-        {
-            return AccountingService::debitWallet($transaction->amount, $this->user, $transaction->walletLogData);
-        }
-        if($action == LogType::DISBURSEMENT_DEBIT)
-        {
-            return AccountingService::chargeWallet($transaction->amount, $this->user, $transaction->walletLogData);
-        }
-
-        if($action == LogType::REVERSE_DEBIT)
-        {
-            return AccountingService::reverseWalletDebit($transaction->amount, $this->user, $transaction->walletLogData);
-        }
-
-
-        ##Collection
-        if($action == LogType::CREDIT)
-        {
-            return AccountingService::creditWallet($transaction->amount, $this->user, $transaction->walletLogData);
+            // ##Collection
+            if($action == LogType::CREDIT)
+            {
+                $walletJob = AccountingService::creditWallet($transaction->amount, $this->user, $transaction->walletLogData);
+            }
+            $monitor->ping(['state' => 'complete', 'series' => $series]);
+            return $walletJob;
+        } catch (\Exception $e) {
+            $message = $e->getMessage();
+            $truncatedMessage = substr($message, abs(min(0, 1600 - strlen($message))));
+            $monitor->ping([
+                'state' => 'fail',
+                'message' => $truncatedMessage,
+                'series' => $series,
+            ]);
+            throw $e;
         }
     }
 }
