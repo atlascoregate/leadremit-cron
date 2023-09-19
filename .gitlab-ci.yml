@@ -127,14 +127,54 @@ deploy-staging:
     - yum -y install jq
   script:
     - echo ${DOCKER_REGISTRY}/${APP_NAME}:$CI_PIPELINE_IID
+    - |
+      LOG_CONFIGURATION='{
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "sarepay-cron",
+          "awslogs-region": "us-east-1",
+          "awslogs-stream-prefix": "container"
+        }
+      }'
+
     - TASK_DEFINITION=$(aws ecs describe-task-definition --task-definition "$TASK_DEFINITION_NAME" --region "${AWS_DEFAULT_REGION}")
-    - NEW_CONTAINER_DEFINTIION=$(echo $TASK_DEFINITION | jq --arg IMAGE "${DOCKER_REGISTRY}/${APP_NAME}:$CI_PIPELINE_IID" '.taskDefinition.containerDefinitions[0] |= ( .image = $IMAGE | .secrets = []) | .taskDefinition.containerDefinitions[0]')
+
+    - NEW_CONTAINER_DEFINTIION=$(echo $TASK_DEFINITION | jq --arg IMAGE "${DOCKER_REGISTRY}/${APP_NAME}:$CI_PIPELINE_IID" --argjson LOGCONFIG "$LOG_CONFIGURATION" '.taskDefinition.containerDefinitions[0] |= ( .image = $IMAGE | .secrets = [] | .logConfiguration = $LOGCONFIG  ) | .taskDefinition.containerDefinitions[0]')
+
     - echo "Registering new container definition..."
+
     - aws ecs register-task-definition --region "${AWS_DEFAULT_REGION}" --family "${TASK_DEFINITION_NAME}" --container-definitions "${NEW_CONTAINER_DEFINTIION}" --memory 512 --requires-compatibilities "FARGATE" --network-mode awsvpc --execution-role-arn arn:aws:iam::043970023913:role/sarepay-cron-task-execution-role --cpu 256 --task-role-arn arn:aws:iam::043970023913:role/sarepay-cron-task-role
+
     - echo "Updating the service..."
+
     - aws ecs update-service --region "${AWS_DEFAULT_REGION}" --cluster "${CLUSTER_NAME}" --service "${SERVICE_NAME}"  --task-definition "${TASK_DEFINITION_NAME}"
   only:
     - main
+
+
+# deploy-staging:
+#   stage: deploy-staging
+#   dependencies:
+#     - build-staging
+#   image: 
+#     name: amazon/aws-cli
+#     entrypoint: [""]
+#   services:
+#     - docker:dind
+#   before_script:
+#     - amazon-linux-extras install docker
+#     - aws --version
+#     - yum -y install jq
+#   script:
+#     - echo ${DOCKER_REGISTRY}/${APP_NAME}:$CI_PIPELINE_IID
+#     - TASK_DEFINITION=$(aws ecs describe-task-definition --task-definition "$TASK_DEFINITION_NAME" --region "${AWS_DEFAULT_REGION}")
+#     - NEW_CONTAINER_DEFINTIION=$(echo $TASK_DEFINITION | jq --arg IMAGE "${DOCKER_REGISTRY}/${APP_NAME}:$CI_PIPELINE_IID" '.taskDefinition.containerDefinitions[0] |= ( .image = $IMAGE | .secrets = []) | .taskDefinition.containerDefinitions[0]')
+#     - echo "Registering new container definition..."
+#     - aws ecs register-task-definition --region "${AWS_DEFAULT_REGION}" --family "${TASK_DEFINITION_NAME}" --container-definitions "${NEW_CONTAINER_DEFINTIION}" --memory 512 --requires-compatibilities "FARGATE" --network-mode awsvpc --execution-role-arn arn:aws:iam::043970023913:role/sarepay-cron-task-execution-role --cpu 256 --task-role-arn arn:aws:iam::043970023913:role/sarepay-cron-task-role
+#     - echo "Updating the service..."
+#     - aws ecs update-service --region "${AWS_DEFAULT_REGION}" --cluster "${CLUSTER_NAME}" --service "${SERVICE_NAME}"  --task-definition "${TASK_DEFINITION_NAME}"
+#   only:
+#     - main
 
 deploy-production:
   stage: deploy-production
