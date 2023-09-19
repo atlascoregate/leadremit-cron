@@ -47,6 +47,10 @@ RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local
 
 COPY /src ./
 
+RUN chown -R www-data:www-data /var/www/html/storage \
+    && chmod -R 775 /var/www/html/storage \
+    && chmod -R 664 /var/www/html/storage/logs
+
 RUN composer update --no-dev --no-interaction
 
 RUN service apache2 restart
