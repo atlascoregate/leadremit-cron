@@ -10,7 +10,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Log;
 use Cronitor;
 
 class WalletJob implements ShouldQueue
@@ -33,57 +32,56 @@ class WalletJob implements ShouldQueue
     /**
      * Execute the job.
      *
-     * @return void
+     * @return bool
+     * @throws \Exception
      */
-    public function handle()
+    public function handle(): bool
     {
-
         $cronitor = new Cronitor\Client(config('services.cronitor.api_key'));
         $taskName = config('services.cronitor.taskname');
         $monitor = $cronitor->monitor($taskName);
         $series = microtime(true);
         $monitor->ping(['state' => 'run', 'series' => $series]);
-        
+
         try {
-            $transaction = json_decode(json_encode($this->transaction)); //this takes care of nested array
-            $action = $this->action;
             ##Core (Wallet Transfer)
-            if($action == LogType::WALLET_TRANSFER_CREDIT_BENEFICIARY)
+            if($this->action == LogType::WALLET_TRANSFER_CREDIT_BENEFICIARY)
             {
-                $walletJob = AccountingService::creditBeneficiary($transaction->amount, $this->user, $this->beneficiaryUser, $transaction->walletLogData);
+                $walletJob = AccountingService::creditWallet($this->transaction, $this->beneficiaryUser);
             }
 
-            if($action == LogType::WALLET_TRANSFER_DEBIT_SENDER)
+            if($this->action == LogType::WALLET_TRANSFER_DEBIT_SENDER)
             {
-                $walletJob = AccountingService::debitSender($transaction->amount, $this->user, $transaction->walletLogData);
+                $walletJob = AccountingService::debitWallet($this->transaction, $this->user);
             }
 
-            if($action == LogType::WALLET_TRANSFER_REVERSE)
+            if($this->action == LogType::WALLET_TRANSFER_REVERSE)
             {
-                $walletJob = AccountingService::reverseWalletTransfer($transaction->amount, $this->user, $transaction->walletLogData);
+                $walletJob = AccountingService::reverseDebit($this->transaction, $this->user);
             }
 
             // ##Disbursement
-            if($action == LogType::DEBIT) 
+            if($this->action == LogType::DEBIT)
             {
-                $walletJob = AccountingService::debitWallet($transaction->amount, $this->user, $transaction->walletLogData);
-            }
-            if($action == LogType::DISBURSEMENT_DEBIT)
-            {
-                $walletJob = AccountingService::chargeWallet($transaction->amount, $this->user, $transaction->walletLogData);
+                $walletJob = AccountingService::debitWallet($this->transaction, $this->user);
             }
 
-            if($action == LogType::REVERSE_DEBIT)
+            if($this->action == LogType::DISBURSEMENT_DEBIT)
             {
-                $walletJob = AccountingService::reverseWalletDebit($transaction->amount, $this->user, $transaction->walletLogData);
+                $walletJob = AccountingService::completeWalletCharge($this->transaction, $this->user);
             }
 
+            if($this->action == LogType::REVERSE_DEBIT)
+            {
+                $walletJob = AccountingService::reverseDebit($this->transaction, $this->user);
+            }
 
             // ##Collection
-            if($action == LogType::CREDIT)
+            if($this->action == LogType::CREDIT)
             {
-                $walletJob = AccountingService::creditWallet($transaction->amount, $this->user, $transaction->walletLogData);
+                $walletJob = AccountingService::creditWallet($this->transaction, $this->user);
             }
+
             $monitor->ping(['state' => 'complete', 'series' => $series]);
             return $walletJob;
         } catch (\Exception $e) {
