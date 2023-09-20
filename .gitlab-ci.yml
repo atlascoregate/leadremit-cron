@@ -132,7 +132,8 @@ deploy-staging:
         "logDriver": "awslogs",
         "options": {
           "awslogs-group": "sarepay-cron",
-          "awslogs-region": "us-east-1"
+          "awslogs-region": "us-east-1",
+          "awslogs-stream-prefix": "container"
         }
       }'
 
