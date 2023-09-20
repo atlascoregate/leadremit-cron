@@ -138,11 +138,16 @@ deploy-staging:
 
     - TASK_DEFINITION=$(aws ecs describe-task-definition --task-definition "$TASK_DEFINITION_NAME" --region "${AWS_DEFAULT_REGION}")
 
-    - NEW_CONTAINER_DEFINITION=$(echo "$TASK_DEFINITION" | jq 'del(.taskDefinition.containerDefinitions[0].firelensConfiguration)' | jq --arg IMAGE "${DOCKER_REGISTRY}/${APP_NAME}:$CI_PIPELINE_IID" --argjson LOGCONFIG "$LOG_CONFIGURATION" '.taskDefinition.containerDefinitions[0] |= (.image = $IMAGE | .secrets = [] | .logConfiguration = $LOGCONFIG)')
+    - MODIFIED_TASK_DEFINITION=$(echo "$TASK_DEFINITION" | jq 'del(.taskDefinition.containerDefinitions[0].firelensConfiguration)')
+    - MODIFIED_TASK_DEFINITION=$(echo "$MODIFIED_TASK_DEFINITION" | jq --arg IMAGE "${DOCKER_REGISTRY}/${APP_NAME}:$CI_PIPELINE_IID" --argjson LOGCONFIG "$LOG_CONFIGURATION" \
+    '.taskDefinition.containerDefinitions[0] |= (.image = $IMAGE | .secrets = [] | .logConfiguration = $LOGCONFIG)')
+
+
+    # - NEW_CONTAINER_DEFINITION=$(echo "$TASK_DEFINITION" | jq 'del(.taskDefinition.containerDefinitions[0].firelensConfiguration)' | jq --arg IMAGE "${DOCKER_REGISTRY}/${APP_NAME}:$CI_PIPELINE_IID" --argjson LOGCONFIG "$LOG_CONFIGURATION" '.taskDefinition.containerDefinitions[0] |= (.image = $IMAGE | .secrets = [] | .logConfiguration = $LOGCONFIG)')
 
     - echo "Registering new container definition..."
 
-    - aws ecs register-task-definition --region "${AWS_DEFAULT_REGION}" --family "${TASK_DEFINITION_NAME}" --container-definitions "${NEW_CONTAINER_DEFINTIION}" --memory 512 --requires-compatibilities "FARGATE" --network-mode awsvpc --execution-role-arn arn:aws:iam::043970023913:role/sarepay-cron-task-execution-role --cpu 256 --task-role-arn arn:aws:iam::043970023913:role/sarepay-cron-task-role
+    - aws ecs register-task-definition --region "${AWS_DEFAULT_REGION}" --family "${TASK_DEFINITION_NAME}" --container-definitions "${MODIFIED_TASK_DEFINITION}" --memory 512 --requires-compatibilities "FARGATE" --network-mode awsvpc --execution-role-arn arn:aws:iam::043970023913:role/sarepay-cron-task-execution-role --cpu 256 --task-role-arn arn:aws:iam::043970023913:role/sarepay-cron-task-role
 
     - echo "Updating the service..."
 
