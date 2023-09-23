@@ -240,7 +240,6 @@ class AccountingService
             $existingWalletCheck->available_balance = $new_available;
             $existingWalletCheck->ledger_balance = $new_ledger;
             $existingWalletCheck->previous_balance = $previous_available;
-            $existingWalletCheck->previous_ledger = $previous_ledger;
 
             if(!$existingWalletCheck->save()) return false;
 
