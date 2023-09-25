@@ -61,6 +61,19 @@ return [
             ],
         ],
 
+        'webhook' => [
+            'driver' => 'database',
+            'table' => 'webhooks_jobs',
+            'queue' => 'webhook',
+            'retry_after' => 90,
+            'after_commit' => false,
+            'failed' => [
+                'driver' => 'database-uuids',
+                'database' => env('DB_CONNECTION', 'mysql'),
+                'table' => 'webhooks_failed_jobs',
+            ],
+        ],
+
         'beanstalkd' => [
             'driver' => 'beanstalkd',
             'host' => 'localhost',

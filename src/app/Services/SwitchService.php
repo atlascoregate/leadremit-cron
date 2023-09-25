@@ -46,71 +46,26 @@ class SwitchService
 
     public  static function requery($transaction)
     {
-        switch ($transaction->chanel) {
-            case (Channel::VFD);
-                return (new VFDTransferProcessor($transaction))->requery();
-            case (Channel::FINCRA);
-                return (new FincraTransferProcessor($transaction))->requery();
-            case (Channel::PAYOUT_SERVICE);
-                return (new PayoutTransferProcessor($transaction))->requery();
-            default;
-                return (new PayoutTransferProcessor($transaction))->requery();
-        }
+        return (new PayoutTransferProcessor($transaction))->requery();
     }
 
     public  static function queueDisbursement($user, $data, $reference, $charge)
     {
-        $service = (new self)->getService(Services::PAYOUT);
-        switch ($service) {
-            case (Channel::VFD);
-                return (new VFDTransfer($user, $data, $reference, $charge))->queue();
-            case (Channel::FINCRA);
-                return (new FincraTransfer($user, $data, $reference, $charge))->queue();
-            case (Channel::PAYOUT_SERVICE);
-                return (new PayoutTransfer($user, $data, $reference, $charge))->queue();
-            default;
-                return (new PayoutTransfer($user, $data, $reference, $charge))->queue();
-        }
+        return (new PayoutTransfer($user, $data, $reference, $charge))->queue();
     }
 
     public  static function disburse($user, $data, $reference, $charge)
     {
-        $service = (new self)->getService(Services::PAYOUT);
-        switch ($service) {
-            case (Channel::VFD);
-                return (new VFDTransfer($user, $data, $reference, $charge))->run();
-            case (Channel::FINCRA);
-                return (new FincraTransfer($user, $data, $reference, $charge))->run();
-            case (Channel::PAYOUT_SERVICE);
-                return (new PayoutTransfer($user, $data, $reference, $charge))->run();
-            default;
-                return (new PayoutTransfer($user, $data, $reference, $charge))->run();
-        }
+        return (new PayoutTransfer($user, $data, $reference, $charge))->run();
     }
 
     public  static function lookup($data)
     {
-        $service = (new self)->getService(Services::PAYOUT);
-        switch ($service) {
-            case (Channel::VFD);
-                return (new VFDAccount($data))->lookup();
-            case (Channel::FINCRA);
-                return (new FincraAccount($data))->lookup();
-            case (Channel::PAYOUT_SERVICE);
-                return (new PayoutAccount($data))->lookup();
-            default;
-                return (new PayoutAccount($data))->lookup();
-        }
+        return (new PayoutAccount($data))->lookup();
     }
 
     public static function getBankList()
     {
-        $service = (new self)->getService(Services::PAYOUT);
-        switch ($service) {
-            case (Channel::PAYOUT_SERVICE);
-                return (new PayoutAccount())->getBankList();
-            default;
-                return (new PayoutAccount())->getBankList();
-        }
+        return (new PayoutAccount())->getBankList();
     }
 }
