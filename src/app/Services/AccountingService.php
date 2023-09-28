@@ -24,7 +24,7 @@ class AccountingService
      */
     public static function debitWallet(Transaction $transaction, User $user): bool
     {
-        $amount = $transaction->amount;
+        $amount = $transaction->net_amount;
         // Start transaction!
         DB::beginTransaction();
         try {
@@ -88,7 +88,7 @@ class AccountingService
      */
     public static function completeWalletCharge(Transaction $transaction, User $user): bool
     {
-        $amount = $transaction->amount;
+        $amount = $transaction->net_amount;
         // Start transaction!
         DB::beginTransaction();
         try {
@@ -151,7 +151,7 @@ class AccountingService
      */
     public static function reverseDebit(Transaction $transaction, User $user): bool
     {
-        $amount = $transaction->amount;
+        $amount = $transaction->net_amount;
         // Start transaction!
         DB::beginTransaction();
         try {
@@ -218,7 +218,7 @@ class AccountingService
         // Start transaction!
         DB::beginTransaction();
         try{
-            $amount = $transaction->amount;
+            $amount = $transaction->net_amount;
             $actionsTaken = [WalletActions::CREDIT_AVAILABLE_BALANCE, WalletActions::CREDIT_LEDGER_BALANCE];
 
             $existingWalletCheck = self::existingWalletChecks($user);
