@@ -100,7 +100,8 @@ class NotifyCustomerJob implements ShouldQueue
                 "status" => $this->transaction->status,
                 "createdAt" => $this->transaction->created_at,
                 "updatedAt" => $this->transaction->updated_at,
-                "meta" => json_decode($this->transaction->meta)
+                "meta" => json_decode($this->transaction->meta),
+                "customerMeta" => $this->transaction->singlecharge ? $this->transaction->singlecharge->meta : []
             ],
             "hash" => base64_encode(hash_hmac("sha256", json_encode($data), $this->transaction->user->secret_key, true))
         ];
