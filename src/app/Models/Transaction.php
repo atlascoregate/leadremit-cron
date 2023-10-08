@@ -151,4 +151,11 @@ class Transaction extends Model
         return $this->belongsTo(SingleCharge::class);
     }
 
+    /**
+     * @return BelongsTo
+     */
+    public function website(): BelongsTo
+    {
+        return $this->belongsTo(Website::class);
+    }
 }
