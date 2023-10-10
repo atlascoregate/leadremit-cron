@@ -54,7 +54,7 @@ class DisbursementJob implements ShouldQueue
                 'message' => $truncatedMessage,
                 'series' => $series,
             ]);
-            throw $e;
+            Log::error($message);
         }
     }
     
