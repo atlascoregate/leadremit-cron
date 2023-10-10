@@ -101,9 +101,34 @@ class NotifyCustomerJob implements ShouldQueue
                 "createdAt" => $this->transaction->created_at,
                 "updatedAt" => $this->transaction->updated_at,
                 "meta" => json_decode($this->transaction->meta),
-                "customerMeta" => $this->transaction->singlecharge ? $this->transaction->singlecharge->meta : []
+                "customerMeta" => $this->transaction->singlecharge ? $this->transaction->singlecharge->meta : [],
+                "subaccount" => $this->transaction->website_id ? $this->getSubaccountExpectedSettlement() : []
             ],
             "hash" => base64_encode(hash_hmac("sha256", json_encode($data), $this->transaction->user->secret_key, true))
         ];
+    }
+
+    /**
+     * @return string[]
+     */
+    private function getSubaccountExpectedSettlement(): array
+    {
+        return [
+            "token" => $this->transaction->website->token,
+            "expectedSettlementAmount" => $this->calculateSettlementAmount(
+                $this->transaction->net_amount,
+                $this->transaction->website->percentage
+            )
+        ];
+    }
+
+    /**
+     * @param string $amount
+     * @param string $percentageSplit
+     * @return float|int
+     */
+    private function calculateSettlementAmount(string $amount, string $percentageSplit): float|int
+    {
+        return round((($percentageSplit/100) * $amount),3);
     }
 }
