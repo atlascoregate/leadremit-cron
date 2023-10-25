@@ -9,6 +9,7 @@ use App\Models\Transaction;
 use App\Models\UserAccount;
 use App\Models\WalletLog;
 use App\Services\AccountingService;
+use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -36,9 +37,11 @@ class CompleteVirtualAccountDepositJob implements ShouldQueue
      */
     public function handle()
     {
+        $dateFrom24HourBack = Carbon::now()->subHours(24)->format("Y-m-d");
         $transactions = Transaction::where("transaction_type", TransactionType::COLLECTION)
             ->where("payment_type", TransactionType::VIRTUAL_ACCOUNT)
             ->where("status", Status::PENDING)
+            ->whereDate("created_at", "<=", $dateFrom24HourBack)
             ->where("provider_status", Status::PROCESSING)
             ->get();
 
@@ -66,8 +69,8 @@ class CompleteVirtualAccountDepositJob implements ShouldQueue
                         $transaction->save();
 
                         NotifyCustomerJob::dispatch($transaction)
-                            ->onConnection('virtualaccount')
-                            ->onQueue('virtualaccount');
+                            ->onConnection('webhook')
+                            ->onQueue('webhook');
 
                         return $transaction;
                     }
