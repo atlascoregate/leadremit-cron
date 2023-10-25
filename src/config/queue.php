@@ -61,6 +61,19 @@ return [
             ],
         ],
 
+        'virtualaccount' => [
+            'driver' => 'database',
+            'table' => 'virtualaccounts_jobs',
+            'queue' => 'virtualaccount',
+            'retry_after' => 90,
+            'after_commit' => false,
+            'failed' => [
+                'driver' => 'database-uuids',
+                'database' => env('DB_CONNECTION', 'mysql'),
+                'table' => 'virtualaccount_failed_jobs',
+            ],
+        ],
+
         'webhook' => [
             'driver' => 'database',
             'table' => 'webhooks_jobs',
