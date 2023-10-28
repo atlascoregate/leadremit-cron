@@ -82,6 +82,15 @@ class WalletJob implements ShouldQueue
                 $walletJob = AccountingService::creditWallet($this->transaction, $this->user);
             }
 
+
+            if ($this->action === LogType::REVERSE_SUCCESSFUL) {
+                return AccountingService::reverseSuccessful($this->transaction, $this->user);
+            } 
+            
+            if ($this->action === LogType::REVERSE_FAILED) {
+                return AccountingService::reverseFailed($this->transaction, $this->user);
+            }
+
             $monitor->ping(['state' => 'complete', 'series' => $series]);
             return $walletJob;
         } catch (\Exception $e) {
