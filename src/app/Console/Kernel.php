@@ -3,6 +3,11 @@
 namespace App\Console;
 
 use App\Jobs\CompleteVirtualAccountDepositJob;
+use App\Jobs\CustomSettlementJob;
+use App\Jobs\PrepareSettlementJob;
+use App\Jobs\SamedaySettlementJob;
+use App\Jobs\TPlusOneSettlementJob;
+use App\Jobs\UpdateSettlementJob;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
@@ -14,9 +19,13 @@ class Kernel extends ConsoleKernel
      * @param Schedule $schedule
      * @return void
      */
-    protected function schedule(Schedule $schedule)
+    protected function schedule(Schedule $schedule): void
     {
         $schedule->job((new CompleteVirtualAccountDepositJob)->onQueue('virtualaccount'))->everyMinute();
+        $schedule->job((new SamedaySettlementJob)->onQueue('settlement'))->dailyAt("23:45");
+        $schedule->job((new TPlusOneSettlementJob)->onQueue('settlement'))->dailyAt("07:00");
+        $schedule->job((new CustomSettlementJob)->onQueue('settlement'))->dailyAt("07:00");
+        $schedule->job((new UpdateSettlementJob)->onQueue('settlement'))->everyTwoHours();
     }
 
     /**

@@ -18,6 +18,8 @@ class Status
     const NGN = "NGN";
     const DORMANT = "Dormant";
     const INCOMPLETE = "Incomplete";
+    const APPROVED = "Approved";
+    const FAILED = "Failed";
 
     const ACTIVE_INT = "1";
 
