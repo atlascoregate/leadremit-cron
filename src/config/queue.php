@@ -87,6 +87,19 @@ return [
             ],
         ],
 
+        'settlement' => [
+            'driver' => 'database',
+            'table' => 'settlement_jobs',
+            'queue' => 'settlement',
+            'retry_after' => 90,
+            'after_commit' => false,
+            'failed' => [
+                'driver' => 'database-uuids',
+                'database' => env('DB_CONNECTION', 'mysql'),
+                'table' => 'settlement_failed_jobs',
+            ],
+        ],
+
         'beanstalkd' => [
             'driver' => 'beanstalkd',
             'host' => 'localhost',
