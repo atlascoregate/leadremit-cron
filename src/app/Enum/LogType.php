@@ -6,6 +6,7 @@ enum LogType : string
 {
     const CREDIT = 'CREDIT';
     const DEBIT = 'DEBIT';
+    const INITIAL_CREDIT = "INITIAL_CREDIT";
     const WALLET_TRANSFER_CREDIT_BENEFICIARY = 'creditBeneficiary';
     const WALLET_TRANSFER_DEBIT_SENDER = 'debitSender';
     const WALLET_TRANSFER_REVERSE = 'reverseWalletTransfer';
@@ -14,5 +15,5 @@ enum LogType : string
     const ACTIVE = 'Active';
     const REVERSE_SUCCESSFUL= 'reverseSuccessful';
     const REVERSE_FAILED= 'reverseFailed';
-    
+
 }

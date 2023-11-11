@@ -77,10 +77,12 @@ class WalletJob implements ShouldQueue
             }
 
             // ##Collection
-            if($this->action == LogType::CREDIT && $this->user->has_split_configuration)
-            {
+            if ($this->action == LogType::INITIAL_CREDIT) {
                 $walletJob = AccountingService::initialCreditWallet($this->transaction, $this->user);
-            } else {
+            }
+
+            if($this->action == LogType::CREDIT)
+            {
                 $walletJob = AccountingService::creditWallet($this->transaction, $this->user);
             }
 
