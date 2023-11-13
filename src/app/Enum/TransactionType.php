@@ -21,6 +21,8 @@ class TransactionType
     const CREDIT = 'credit';
     const ADMIN = "Admin";
 
+    const REVENUE_SPLIT = "Revenue Split";
+
     public static array $transactionsTypes = [
         self::COLLECTION, self::DISBURSEMENT
     ];
