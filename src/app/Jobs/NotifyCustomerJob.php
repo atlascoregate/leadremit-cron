@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\Transaction;
 use App\Models\WebhookEventLog;
+use App\Trait\ApiSecretTrait;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -16,7 +17,7 @@ use Illuminate\Support\Str;
 
 class NotifyCustomerJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels, ApiSecretTrait;
 
     protected Transaction $transaction;
 
@@ -104,7 +105,14 @@ class NotifyCustomerJob implements ShouldQueue
                 "customerMeta" => $this->transaction->singlecharge ? $this->transaction->singlecharge->meta : [],
                 "subaccount" => $this->transaction->website_id ? $this->getSubaccountExpectedSettlement() : []
             ],
-            "hash" => base64_encode(hash_hmac("sha256", json_encode($data), $this->transaction->user->secret_key, true))
+            "hash" => base64_encode(
+                hash_hmac(
+                    "sha256",
+                    json_encode($data),
+                    $this->decryptKey($this->transaction->user->secret_key),
+                    true
+                )
+            )
         ];
     }
 
