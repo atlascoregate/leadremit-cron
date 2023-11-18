@@ -97,7 +97,7 @@ class NotifyCustomerJob implements ShouldQueue
                 "expectedAmount" => $this->transaction->expected_amount ?? $this->transaction->amount,
                 "channel" => $this->transaction->payment_type,
                 "sender" => json_decode($this->transaction->sender, true),
-                "recipient" => $this->transaction->virtual_account,
+                "recipient" => $this->transaction->virtual_account_number,
                 "status" => $this->transaction->status,
                 "createdAt" => $this->transaction->created_at,
                 "updatedAt" => $this->transaction->updated_at,
