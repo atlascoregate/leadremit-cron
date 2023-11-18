@@ -98,6 +98,7 @@ class NotifyCustomerJob implements ShouldQueue
                 "channel" => $this->transaction->payment_type,
                 "sender" => json_decode($this->transaction->sender, true),
                 "recipient" => $this->transaction->virtual_account_number,
+                "account_reference" => $this->transaction->virtual_account_reference,
                 "status" => $this->transaction->status,
                 "createdAt" => $this->transaction->created_at,
                 "updatedAt" => $this->transaction->updated_at,
