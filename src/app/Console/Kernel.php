@@ -2,6 +2,7 @@
 
 namespace App\Console;
 
+use App\Jobs\CleanupOnetimeValidityJob;
 use App\Jobs\CompleteVirtualAccountDepositJob;
 use App\Jobs\CustomSettlementJob;
 use App\Jobs\PrepareSettlementJob;
@@ -26,6 +27,7 @@ class Kernel extends ConsoleKernel
         $schedule->job((new TPlusOneSettlementJob)->onQueue('settlement'))->dailyAt("07:00");
         $schedule->job((new CustomSettlementJob)->onQueue('settlement'))->dailyAt("07:00");
         $schedule->job((new UpdateSettlementJob)->onQueue('settlement'))->everyTwoHours();
+        $schedule->job((new CleanupOnetimeValidityJob)->onQueue('core'))->everyThirtyMinutes();
     }
 
     /**
