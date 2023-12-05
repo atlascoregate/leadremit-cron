@@ -37,18 +37,20 @@ class WalletBalanceAlertJob implements ShouldQueue
         $vfd_bal = $balances['data']['vfd']['balance'];
         $gtb_bal = $balances['data']['gtb']['balance'];
 
-        if ($vfd_bal < env('BALANCE_LIMIT')) {
-            SlackNotificationJob::dispatch(
-                "VFD balance less than ".env('BALANCE_LIMIT'),
-                "#wallet-balance-alert"
-            )->onQueue("core")->onConnection("core");
-        }
+        if (env('APP_ENV') == 'production' || env('WALLET_ALERT_TEST') == 'true') {
+            if ($vfd_bal < env('BALANCE_LIMIT')) {
+                SlackNotificationJob::dispatch(
+                    "VFD balance less than ".env('BALANCE_LIMIT'),
+                    "#wallet-balance-alert"
+                )->onQueue("core")->onConnection("core");
+            }
 
-        if ($gtb_bal < env('BALANCE_LIMIT')) {
-            SlackNotificationJob::dispatch(
-                "GTB balance less than ".env('BALANCE_LIMIT'),
-                "#wallet-balance-alert"
-            )->onQueue("core")->onConnection("core");
+            if ($gtb_bal < env('BALANCE_LIMIT')) {
+                SlackNotificationJob::dispatch(
+                    "GTB balance less than ".env('BALANCE_LIMIT'),
+                    "#wallet-balance-alert"
+                )->onQueue("core")->onConnection("core");
+            }
         }
     }
 
