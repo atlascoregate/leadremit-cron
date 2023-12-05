@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\Transaction;
 use App\Models\WebhookEventLog;
+use App\Trait\ApiSecretTrait;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -16,7 +17,7 @@ use Illuminate\Support\Str;
 
 class NotifyCustomerJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels, ApiSecretTrait;
 
     protected Transaction $transaction;
 
@@ -96,7 +97,8 @@ class NotifyCustomerJob implements ShouldQueue
                 "expectedAmount" => $this->transaction->expected_amount ?? $this->transaction->amount,
                 "channel" => $this->transaction->payment_type,
                 "sender" => json_decode($this->transaction->sender, true),
-                "recipient" => $this->transaction->virtual_account,
+                "recipient" => $this->transaction->virtual_account_number,
+                "account_reference" => $this->transaction->virtual_account_reference,
                 "status" => $this->transaction->status,
                 "createdAt" => $this->transaction->created_at,
                 "updatedAt" => $this->transaction->updated_at,
@@ -104,7 +106,14 @@ class NotifyCustomerJob implements ShouldQueue
                 "customerMeta" => $this->transaction->singlecharge ? $this->transaction->singlecharge->meta : [],
                 "subaccount" => $this->transaction->website_id ? $this->getSubaccountExpectedSettlement() : []
             ],
-            "hash" => base64_encode(hash_hmac("sha256", json_encode($data), $this->transaction->user->secret_key, true))
+            "hash" => base64_encode(
+                hash_hmac(
+                    "sha256",
+                    json_encode($data),
+                    $this->decryptKey($this->transaction->user->secret_key),
+                    true
+                )
+            )
         ];
     }
 
