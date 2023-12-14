@@ -9,7 +9,7 @@ use App\Jobs\PrepareSettlementJob;
 use App\Jobs\SamedaySettlementJob;
 use App\Jobs\TPlusOneSettlementJob;
 use App\Jobs\UpdateSettlementJob;
-use App\Jobs\WalletBalanceAlertJob;
+// use App\Jobs\WalletBalanceAlertJob;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
@@ -29,7 +29,7 @@ class Kernel extends ConsoleKernel
         $schedule->job((new CustomSettlementJob)->onQueue('settlement'))->dailyAt("07:00");
         $schedule->job((new UpdateSettlementJob)->onQueue('settlement'))->everyTwoHours();
         $schedule->job((new CleanupOnetimeValidityJob)->onQueue('core'))->everyThirtyMinutes();
-        $schedule->job((new WalletBalanceAlertJob)->onQueue('core'))->hourly();
+        // $schedule->job((new WalletBalanceAlertJob)->onQueue('core'))->hourly();
     }
 
     /**
