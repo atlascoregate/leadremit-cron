@@ -26,12 +26,13 @@ class PayoutTransferProcessor extends Payout
         $auditCheck = AccountingService::auditCheck($transaction->id, [WalletActions::DEBIT_AVAILABLE_BALANCE, WalletActions::CREDIT_LOCKED_BALANCE]);
         if(!$auditCheck) return false;
 
-        
+
         $recipientData = json_decode($transaction->recipient);
         $data = [
             'account_number' => $recipientData->recipient_account_number,
             'bank_code' => $recipientData->recipient_bank_code,
-            'amount' => $transaction->amount
+            'amount' => $transaction->amount,
+            "narration" => $recipientData->narration
         ];
 
         return $this->payout(
@@ -46,13 +47,13 @@ class PayoutTransferProcessor extends Payout
     {
         $transaction = $this->transaction;
         $endpoint = $this->constant('base_url') . '/transfers/verify/'. $transaction->reference;
-        $response = $this->apiGet($endpoint); 
+        $response = $this->apiGet($endpoint);
         if ($this->isFailed($response)) {
             $transaction = $this->updateTransactionStatus($transaction, $response, TransactionStatus::FAILED);
             $transaction->user->reverseAccount($transaction);
         } else if ($this->isSuccessfull($response)) {
             $transaction = $this->updateTransactionStatus($transaction, $response, TransactionStatus::SUCCESSFUL);
-        } 
+        }
         return $transaction;
     }
 }
