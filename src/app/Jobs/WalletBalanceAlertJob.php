@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Services\Slack;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -34,40 +35,62 @@ class WalletBalanceAlertJob implements ShouldQueue
     {
         //
         $balances = $this->getChannelBalances();
-        $vfd_bal = $balances['data']['vfd']['balance'];
-        $gtb_bal = $balances['data']['gtb']['balance'];
+        $vfd_bal = $balances->data->vfd->balance;
+        $gtb_bal = $balances->data->gtb->balance;
+        $vfd_limit = env('BALANCE_LIMIT') ?? '1000000';
+        $gtb_limit = env('BALANCE_LIMIT') ?? '1000000';
 
         if (env('APP_ENV') == 'production' || env('WALLET_ALERT_TEST') == 'true') {
-            if ($vfd_bal < env('BALANCE_LIMIT')) {
-                SlackNotificationJob::dispatch(
-                    "VFD balance less than ".env('BALANCE_LIMIT'),
-                    "#wallet-balance-alert"
-                )->onQueue("core")->onConnection("core");
+            if ((float)$vfd_bal < (float)$vfd_limit) {
+                $message = $this->generateSlackMessage("VFD", $vfd_limit);
+                $this->sendSlackNotification($message);
             }
 
-            if ($gtb_bal < env('BALANCE_LIMIT')) {
-                SlackNotificationJob::dispatch(
-                    "GTB balance less than ".env('BALANCE_LIMIT'),
-                    "#wallet-balance-alert"
-                )->onQueue("core")->onConnection("core");
+            if ((float)$gtb_bal < (float)$gtb_limit) {
+                $message = $this->generateSlackMessage("GTB", $gtb_limit);
+                $this->sendSlackNotification($message);
             }
         }
     }
 
     public function getChannelBalances()
     {
-        $api_key = env('API_KEY');
-        $api_secret = env('API_SECRET');
+        $api_key = env('DISBURSEMENT_API_KEY');
+        $api_secret = env('DISBURSEMENT_API_SECRET');
         try {
             $endpoint = env('DISBURSEMENT_BASE_URL') . '/channels/balances';
             $header = [
-                'ClientKey' => base64_encode($api_key.";".$api_secret),
+                'ClientKey' => base64_encode($api_key . ";" . $api_secret),
             ];
 
             return Http::withHeaders($header)->asJson()->get($endpoint)->object();
-
         } catch (\Throwable $th) {
             Log::error("Failed to get bank balance: " . $th->getMessage());
+        }
+    }
+
+    private function generateSlackMessage($channel, $limit): array
+    {
+        return [
+            "blocks" => [
+                [
+                    "type" => "section",
+                    "text" => [
+                        "type" => "mrkdwn",
+                        "text" => "❌❌ {$channel} balance is less than N" . number_format($limit, 2) . " units."
+                    ]
+                ]
+            ]
+        ];
+    }
+
+    private function sendSlackNotification(array $message)
+    {
+        try {
+            $slack = new Slack(env('SLACK_NOTIFICATION_URL'), $message);
+            $slack->run();
+        } catch (\Exception $e) {
+            return $e->getMessage();
         }
     }
 }
