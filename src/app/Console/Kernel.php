@@ -27,7 +27,7 @@ class Kernel extends ConsoleKernel
         $schedule->job((new SamedaySettlementJob)->onQueue('settlement'))->dailyAt("23:45");
         $schedule->job((new TPlusOneSettlementJob)->onQueue('settlement'))->dailyAt("07:00");
         $schedule->job((new CustomSettlementJob)->onQueue('settlement'))->dailyAt("07:00");
-        $schedule->job((new UpdateSettlementJob)->onQueue('settlement'))->everyTwoHours();
+        $schedule->job((new UpdateSettlementJob)->onQueue('settlement'))->->everyThirtyMinutes();
         $schedule->job((new CleanupOnetimeValidityJob)->onQueue('core'))->everyThirtyMinutes();
         // $schedule->job((new WalletBalanceAlertJob)->onQueue('core'))->hourly();
     }
