@@ -12,7 +12,9 @@ use App\Enum\TransactionStatus;
 use App\Exceptions\ApiException;
 use App\Jobs\WalletJob;
 use App\Models\User;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Log;
+use App\Enum\Status;
 
 trait PayoutTrait
 {
@@ -148,13 +150,28 @@ trait PayoutTrait
         if ($this->isFailed($response)) {
             $transaction = $this->updateTransaction($transaction, $response, TransactionStatus::FAILED, $recipient);
             //reverse transaction if failed
-            $this->reverseDebit($transaction, $user);
+            /** Update to check for Sarepay Settlement */
+            if(Str::contains("SRPSMT_", $transaction->customer_reference)) {
+                $settlementRef = Transaction::where("refernce", $transaction->customer_referene);
+                $settlementRef->status = Status::SUCCESSFUL;
+                $settlementRef->save();
+
+            } else {
+                $this->reverseDebit($transaction, $user);
+            }
 
         } else if ($this->isSuccessfull($response)) {
             //complete debit leg
             $this->completeDebit($transaction, $user);
 
             $transaction = $this->updateTransaction($transaction, $response, TransactionStatus::SUCCESSFUL, $recipient);
+            /** Update to check for Sarepay Settlement */
+            if(Str::contains("SRPSMT_", $transaction->customer_reference)) {
+                $settlementRef = Transaction::where("refernce", $transaction->customer_referene);
+                $settlementRef->status = Status::SUCCESSFUL;
+                $settlementRef->save();
+
+            }
         } else {
             $transaction = $this->updateRecipient($transaction, $recipient);
         }
