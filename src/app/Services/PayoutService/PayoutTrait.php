@@ -154,7 +154,7 @@ trait PayoutTrait
             /** Update to check for Sarepay Settlement */
             if(Str::contains("SRPSMT_", $transaction->customer_reference)) {
                 $settlementRef = SettlementRef::where("refernce", $transaction->customer_referene);
-                $settlementRef->status = Status::SUCCESSFUL;
+                $settlementRef->status = Status::FAILED;
                 $settlementRef->save();
 
             } else {
