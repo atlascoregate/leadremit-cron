@@ -8,6 +8,7 @@ use App\Models\ApiLog;
 use App\Models\Charge;
 use GuzzleHttp\Client;
 use App\Models\Transaction;
+use App\Models\SettlementRef;
 use App\Enum\TransactionStatus;
 use App\Exceptions\ApiException;
 use App\Jobs\WalletJob;
@@ -152,7 +153,7 @@ trait PayoutTrait
             //reverse transaction if failed
             /** Update to check for Sarepay Settlement */
             if(Str::contains("SRPSMT_", $transaction->customer_reference)) {
-                $settlementRef = Transaction::where("refernce", $transaction->customer_referene);
+                $settlementRef = SettlementRef::where("refernce", $transaction->customer_referene);
                 $settlementRef->status = Status::SUCCESSFUL;
                 $settlementRef->save();
 
@@ -167,7 +168,7 @@ trait PayoutTrait
             $transaction = $this->updateTransaction($transaction, $response, TransactionStatus::SUCCESSFUL, $recipient);
             /** Update to check for Sarepay Settlement */
             if(Str::contains("SRPSMT_", $transaction->customer_reference)) {
-                $settlementRef = Transaction::where("refernce", $transaction->customer_referene);
+                $settlementRef = SettlementRef::where("refernce", $transaction->customer_referene);
                 $settlementRef->status = Status::SUCCESSFUL;
                 $settlementRef->save();
 
