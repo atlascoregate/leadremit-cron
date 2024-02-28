@@ -53,7 +53,7 @@ RUN chown -R www-data:www-data /var/www/html/storage \
 
 RUN composer update --no-dev --no-interaction
 
-RUN service apache2 start
+RUN service apache2 stop
 
 RUN mkdir -p "/etc/supervisor/logs"
 
