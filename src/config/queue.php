@@ -23,9 +23,8 @@ return [
         ],
 
         'core' => [
-            'driver' => 'redis',
-            'connection' => 'default',
-            // 'table' => 'jobs',
+            'driver' => 'database',
+            'table' => 'jobs',
             'queue' => 'core',
             'retry_after' => 90,
             'after_commit' => false,
@@ -37,9 +36,8 @@ return [
         ],
 
         'disbursement' => [
-            'driver' => 'redis',
-            'connection' => 'default',
-            // 'table' => 'disbursements_jobs',
+            'driver' => 'database',
+            'table' => 'disbursements_jobs',
             'queue' => 'disbursement',
             'retry_after' => 90,
             'after_commit' => false,
@@ -51,9 +49,8 @@ return [
         ],
 
         'collection' => [
-            'driver' => 'redis',
-            'connection' => 'default',
-            // 'table' => 'collections_jobs',
+            'driver' => 'database',
+            'table' => 'collections_jobs',
             'queue' => 'collection',
             'retry_after' => 90,
             'after_commit' => false,
@@ -65,9 +62,8 @@ return [
         ],
 
         'virtualaccount' => [
-            'driver' => 'redis',
-            'connection' => 'default',
-            // 'table' => 'virtualaccounts_jobs',
+            'driver' => 'database',
+            'table' => 'virtualaccounts_jobs',
             'queue' => 'virtualaccount',
             'retry_after' => 90,
             'after_commit' => false,
