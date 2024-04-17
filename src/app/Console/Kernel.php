@@ -20,9 +20,10 @@ class Kernel extends ConsoleKernel
         $schedule->job((new CompleteVirtualAccountDepositJob)->onQueue('virtualaccount'))->everyMinute();
         // $schedule->job((new WalletBalanceAlertJob)->onQueue('core'))->hourly();
 
-        $schedule->command('job:samedaysettlement')->dailyAt("23:45");
-        $schedule->command('job:tplusonesettlement')->dailyAt("07:00");
-        $schedule->command('job:updatesettlement')->everyThirtyMinutes();
+        #Temporarily disable untile finance is ready for automated settlement
+        // $schedule->command('job:samedaysettlement')->dailyAt("23:45");
+        // $schedule->command('job:tplusonesettlement')->dailyAt("07:00");
+        // $schedule->command('job:updatesettlement')->everyThirtyMinutes();
         $schedule->command('job:completeonetimevalidity')->everyThirtyMinutes();
     }
 
