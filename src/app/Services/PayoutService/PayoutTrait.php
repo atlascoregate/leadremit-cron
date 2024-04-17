@@ -4,6 +4,7 @@ namespace App\Services\PayoutService;
 
 use App\Enum\Channel;
 use App\Enum\LogType;
+use App\Enum\TransactionType;
 use App\Models\ApiLog;
 use App\Models\Charge;
 use GuzzleHttp\Client;
@@ -157,6 +158,11 @@ trait PayoutTrait
                 $settlementRef->status = Status::FAILED;
                 $settlementRef->save();
 
+            } else if ($transaction->parent_transaction &&
+                       $transaction->parent_transaction->payment_type === TransactionType::VIRTUAL_ACCOUNT) {
+                $transaction->parent_transaction->schedule_for_refund = false;
+                $transaction->parent_transaction->refund_attempt = $transaction->parent_transaction->refund_attempt + 1;
+                $transaction->parent_transaction->save();
             } else {
                 $this->reverseDebit($transaction, $user);
             }
@@ -171,7 +177,12 @@ trait PayoutTrait
                 $settlementRef = SettlementRef::where("reference", $transaction->customer_referene);
                 $settlementRef->status = Status::SUCCESSFUL;
                 $settlementRef->save();
-
+            } else if ($transaction->parent_transaction &&
+                       $transaction->parent_transaction->payment_type === TransactionType::VIRTUAL_ACCOUNT) {
+                $transaction->parent_transaction->schedule_for_refund = true;
+                $transaction->parent_transaction->refunded = true;
+                $transaction->parent_transaction->refund_attempt = $transaction->parent_transaction->refund_attempt + 1;
+                $transaction->parent_transaction->save();
             }
         } else {
             $transaction = $this->updateRecipient($transaction, $recipient);
@@ -204,7 +215,7 @@ trait PayoutTrait
     public function updateTransaction($transaction, $response = null, $status = TransactionStatus::SUCCESSFUL, $recipient = null)
     {
         $transaction->status = $status;
-        $transaction->provider_status = isset($response->error)  ? $response->error : (isset($response->message) ? $response->message : null);
+        $transaction->provider_status = $response->error ?? ($response->message ?? null);
         $transaction->provider_reference = isset($response->data) ? $response->data->internalReference : 0;
         $transaction->account_reference = isset($response->data) ? $response->data->channel : 0;
         $transaction->session_id = isset($response->data) ? $response->data->processorReference : null;
@@ -225,7 +236,7 @@ trait PayoutTrait
     public function updateTransactionStatus($transaction, $response, $status = TransactionStatus::SUCCESSFUL)
     {
         $transaction->status = $status;
-        $transaction->provider_status = isset($response->message) ? $response->message : null;
+        $transaction->provider_status = $response->message ?? null;
         $transaction->provider_reference = isset($response->data) ? $response->data->reference : null;
         $transaction->session_id = isset($response->data) ? $response->data->traceId : null;
         $transaction->save();
