@@ -3,8 +3,12 @@
 namespace App\Services\PayoutService;
 
 
+use App\Enum\Status;
 use App\Enum\TransactionStatus;
+use App\Enum\TransactionType;
+use App\Enum\TransactionTypes;
 use App\Enum\WalletActions;
+use App\Models\Transaction;
 use App\Services\AccountingService;
 use App\Services\PayoutService\Payout;
 use Illuminate\Support\Facades\Log;
@@ -22,10 +26,11 @@ class PayoutTransferProcessor extends Payout
         $transaction = $this->transaction;
         if ($transaction->status == TransactionStatus::SUCCESSFUL) return $transaction;
 
-        //Audit check before sending to processor
-        $auditCheck = AccountingService::auditCheck($transaction->id, [WalletActions::DEBIT_AVAILABLE_BALANCE, WalletActions::CREDIT_LOCKED_BALANCE]);
-        if(!$auditCheck) return false;
-
+        //Audit check before sending to processor only if its not a virtual account transaction refund
+        if (!$transaction->parent_transaction) {
+            $auditCheck = AccountingService::auditCheck($transaction->id, [WalletActions::DEBIT_AVAILABLE_BALANCE, WalletActions::CREDIT_LOCKED_BALANCE]);
+            if(!$auditCheck) return false;
+        }
 
         $recipientData = json_decode($transaction->recipient);
         $data = [
