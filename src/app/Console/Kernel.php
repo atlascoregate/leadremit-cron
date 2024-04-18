@@ -25,6 +25,7 @@ class Kernel extends ConsoleKernel
         // $schedule->command('job:tplusonesettlement')->dailyAt("07:00");
         // $schedule->command('job:updatesettlement')->everyThirtyMinutes();
         $schedule->command('job:completeonetimevalidity')->everyThirtyMinutes();
+        $schedule->command('job:virtualaccountrefund')->everyFifteenMinutes();
     }
 
     /**
