@@ -175,7 +175,7 @@ class Transaction extends Model
     {
         return [
             "bank_code"      => isset($this->meta['notification']) ? $this->meta['notification']['bankcode'] : null,
-            "account_number" => isset($this->meta['notification']) ? $this->meta['notification']['originatorname'] : null,
+            "account_number" => isset($this->meta['notification']) ? $this->meta['notification']['originatoraccountnumber'] : null,
         ];
     }
 }
