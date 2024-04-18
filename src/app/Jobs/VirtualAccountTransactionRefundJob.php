@@ -63,7 +63,7 @@ class VirtualAccountTransactionRefundJob implements ShouldQueue
             } else {
                 $time_to_wait = $setting->configuration['time'];
                 if (Carbon::now()->diffInMinutes(Carbon::parse($transaction->created_at)) >= $time_to_wait) {
-                    $endpoint = env("DISBURSEMENT_BASE_URL") . "/disburse";
+                    $endpoint = env("DISBURSEMENT_BASE_URL") . "/queue-disburse";
                     $bankDetails = $transaction->getBankDetails();
                     $body = [
                         "bank_code" => $bankDetails['bank_code'],
