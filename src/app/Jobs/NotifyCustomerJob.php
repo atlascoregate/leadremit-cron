@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\Transaction;
 use App\Models\WebhookEventLog;
 use App\Trait\ApiSecretTrait;
+use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -43,39 +44,44 @@ class NotifyCustomerJob implements ShouldQueue
             $retries = env('RETRY') ?? 0;
             $retryWait = env('RETRY_WAIT') ?? 50;
             $event = Str::lower($this->transaction->transaction_type).".".Str::lower(str_replace(' ', '', $this->transaction->payment_type)).".".Str::lower($this->transaction->status);
-            $data = $this->constructWebhookPayload($event);
-            do {
-                $response = Http::withHeaders(
-                    [
-                        "Content-Type" => "application/json",
-                        "x-api-key" => base64_encode("{$this->transaction->user->public_key};{$this->transaction->user->secret_key}")
-                    ]
-                )->post(
-                    $this->transaction->user->webhook_url,
-                    $data
-                );
+            try {
+                $data = $this->constructWebhookPayload($event);
+                do {
+                    $response = Http::withHeaders(
+                        [
+                            "Content-Type" => "application/json",
+                            "x-api-key" => base64_encode("{$this->transaction->user->public_key};{$this->transaction->user->secret_key}")
+                        ]
+                    )->post(
+                        $this->transaction->user->webhook_url,
+                        $data
+                    );
 
-                WebhookEventLog::create(
-                    [
-                        "user_id" => $this->transaction->user->id,
-                        "webhook_url" => $this->transaction->user->webhook_url,
-                        "event" => $event,
-                        "payload" => json_encode($data),
-                        "last_status_code" => $response->status(),
-                        "last_response" => $response->json(),
-                        "last_exception" => $response->toException() ? $response->toException()->getMessage() : null,
-                        "attempt" => $attempts
-                    ]
-                );
+                    WebhookEventLog::create(
+                        [
+                            "user_id" => $this->transaction->user->id,
+                            "webhook_url" => $this->transaction->user->webhook_url,
+                            "event" => $event,
+                            "payload" => json_encode($data),
+                            "last_status_code" => $response->status(),
+                            "last_response" => $response->json(),
+                            "last_exception" => $response->toException() ? $response->toException()->getMessage() : null,
+                            "attempt" => $attempts
+                        ]
+                    );
 
-                if ($attempts > 1) {
-                    usleep($retryWait);
-                    if ($attempts == ($retries - 1)) {
-                        $encodedData = json_encode($data);
-                        Log::info("Maximum log attempt reached for : {$encodedData}");
+                    if ($attempts > 1) {
+                        usleep($retryWait);
+                        if ($attempts == ($retries - 1)) {
+                            $encodedData = json_encode($data);
+                            Log::info("Maximum log attempt reached for : {$encodedData}");
+                        }
                     }
-                }
-            } while ((!$response->status() || ($response->status() >= 500 && $response->status() < 600)) && ($attempts++ <= $retries));
+                } while ((!$response->status() || ($response->status() >= 500 && $response->status() < 600)) && ($attempts++ <= $retries));
+            }catch(Exception $e)
+            {
+                Log::error($e->getMessage());
+            }
         }
     }
 
