@@ -42,11 +42,16 @@ class NotifyCustomerJob implements ShouldQueue
         if ($this->transaction->user->enable_webhook) {
             $attempts = 1;
             $retries = env('RETRY') ?? 0;
-            $retryWait = env('RETRY_WAIT') ?? 50;
+            $retryWait = env('RETRY_WAIT') ?? 50000; // usleep expects microseconds
+            
             $event = Str::lower($this->transaction->transaction_type).".".Str::lower(str_replace(' ', '', $this->transaction->payment_type)).".".Str::lower($this->transaction->status);
             try {
                 $data = $this->constructWebhookPayload($event);
                 do {
+                    if ($attempts > 1) {
+                        usleep($retryWait); // Delay before retrying
+                    }
+                    
                     $response = Http::withHeaders(
                         [
                             "Content-Type" => "application/json",
@@ -70,17 +75,15 @@ class NotifyCustomerJob implements ShouldQueue
                         ]
                     );
 
-                    if ($attempts > 1) {
-                        usleep($retryWait);
-                        if ($attempts == ($retries - 1)) {
-                            $encodedData = json_encode($data);
-                            Log::info("Maximum log attempt reached for : {$encodedData}");
-                        }
+                    if ($attempts > $retries) {
+                        Log::info("Maximum retry attempts reached for webhook: {$this->transaction->user->webhook_url} with data: " . json_encode($data));
+                        break;
                     }
-                } while ((!$response->status() || ($response->status() >= 500 && $response->status() < 600)) && ($attempts++ <= $retries));
+                    $attempts++;
+                } while ((!$response->status() || ($response->status() >= 500 && $response->status() < 600)) && ($attempts <= $retries));
             }catch(Exception $e)
             {
-                Log::error($e->getMessage());
+                Log::error("Webhook error: " . $e->getMessage());
             }
         }
     }
