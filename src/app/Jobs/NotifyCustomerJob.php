@@ -41,16 +41,16 @@ class NotifyCustomerJob implements ShouldQueue
     {
         if ($this->transaction->user->enable_webhook) {
             $attempts = 1;
-            $retries = env('RETRY') ?? 0;
+            $retries = env('RETRY') ?? 1;
             $retryWait = env('RETRY_WAIT') ?? 50000; // usleep expects microseconds
 
             $event = Str::lower($this->transaction->transaction_type).".".Str::lower(str_replace(' ', '', $this->transaction->payment_type)).".".Str::lower($this->transaction->status);
             try {
                 $data = $this->constructWebhookPayload($event);
                 do {
-                    if ($attempts > 1) {
-                        usleep($retryWait); // Delay before retrying
-                    }
+                    // if ($attempts > 1) {
+                    //     usleep($retryWait); // Delay before retrying
+                    // }
                     
                     $response = Http::withHeaders(
                         [
@@ -81,10 +81,10 @@ class NotifyCustomerJob implements ShouldQueue
                         ]
                     );
 
-                    if ($attempts > $retries) {
-                        Log::info("Maximum retry attempts reached for webhook: {$this->transaction->user->webhook_url} with data: " . json_encode($data));
-                        break;
-                    }
+                    // if ($attempts > $retries) {
+                    //     Log::info("Maximum retry attempts reached for webhook: {$this->transaction->user->webhook_url} with data: " . json_encode($data));
+                    //     break;
+                    // }
                     $attempts++;
                 } while ((!$response->status() || ($response->status() >= 500 && $response->status() < 600)) && ($attempts <= $retries));
             }catch(Exception $e)
