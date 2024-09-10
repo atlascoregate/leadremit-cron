@@ -138,7 +138,7 @@ class NotifyCustomerJob implements ShouldQueue
     private function getSubaccountExpectedSettlement(): array
     {
         return [
-            "token" => $this->transaction->website->token,
+            "token" => $this->transaction->website->token ?? null,
             "expectedSettlementAmount" => $this->calculateSettlementAmount(
                 $this->transaction->net_amount,
                 $this->transaction->website->percentage
