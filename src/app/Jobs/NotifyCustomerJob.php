@@ -75,7 +75,7 @@ class NotifyCustomerJob implements ShouldQueue
                             "event" => $event,
                             "payload" => json_encode($data),
                             "last_status_code" => $response->status(),
-                            "last_response" => $response->json(),
+                            "last_response" => json_encode($response->json()),
                             "last_exception" => $response->toException() ? $response->toException()->getMessage() : null,
                             "attempt" => $attempts
                         ]
