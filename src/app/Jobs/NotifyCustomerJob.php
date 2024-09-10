@@ -141,7 +141,7 @@ class NotifyCustomerJob implements ShouldQueue
             "token" => $this->transaction->website->token ?? null,
             "expectedSettlementAmount" => $this->calculateSettlementAmount(
                 $this->transaction->net_amount,
-                $this->transaction->website->percentage
+                $this->transaction->website->percentage ?? null
             )
         ];
     }
