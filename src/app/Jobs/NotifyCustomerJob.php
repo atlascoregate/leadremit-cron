@@ -43,7 +43,7 @@ class NotifyCustomerJob implements ShouldQueue
             $attempts = 1;
             $retries = env('RETRY') ?? 0;
             $retryWait = env('RETRY_WAIT') ?? 50000; // usleep expects microseconds
-            
+
             $event = Str::lower($this->transaction->transaction_type).".".Str::lower(str_replace(' ', '', $this->transaction->payment_type)).".".Str::lower($this->transaction->status);
             try {
                 $data = $this->constructWebhookPayload($event);
@@ -61,6 +61,12 @@ class NotifyCustomerJob implements ShouldQueue
                         $this->transaction->user->webhook_url,
                         $data
                     );
+                    
+                    Log::info('Webhook Response', [
+                        'url' => $this->transaction->user->webhook_url,
+                        'status' => $response->status(),
+                        'body' => $response->body()
+                    ]);
 
                     WebhookEventLog::create(
                         [
