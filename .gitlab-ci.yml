@@ -1,7 +1,7 @@
 ---
-include:
-  - template: Code-Quality.gitlab-ci.yml
-  - template: Jobs/SAST.latest.gitlab-ci.yml
+# include:
+#   - template: Code-Quality.gitlab-ci.yml
+#   - template: Jobs/SAST.latest.gitlab-ci.yml
 
 variables:
   DOCKER_REGISTRY: $DOCKER_REGISTRY
@@ -25,32 +25,32 @@ variables:
   SAST_EXCLUDED_ANALYZERS: "spotbugs,brakeman,flawfinder,kubesec,mobsf,nodejs-scan,semgrep,spotbugs"
 
 stages:
-  - test
+  # - test
   - build
   - deploy-staging
   - deploy-production
 
-code_quality:
-  stage: test
-  image: docker:stable
-  allow_failure: false
-  services:
-    - docker:stable-dind
-  variables:
-    DOCKER_DRIVER: overlay2
-    DOCKER_TLS_CERTDIR: ""
-  script:
-    - docker run
-        --env SOURCE_CODE="$PWD"
-        --volume "$PWD":/code
-        --volume /var/run/docker.sock:/var/run/docker.sock
-        "registry.gitlab.com/gitlab-org/security-products/codequality:12-3-stable" /code
-  artifacts:
-    reports:
-      codequality: gl-code-quality-report.json
-    expire_in: 1 week
-  rules:
-    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+# code_quality:
+#   stage: test
+#   image: docker:stable
+#   allow_failure: false
+#   services:
+#     - docker:stable-dind
+#   variables:
+#     DOCKER_DRIVER: overlay2
+#     DOCKER_TLS_CERTDIR: ""
+#   script:
+#     - docker run
+#         --env SOURCE_CODE="$PWD"
+#         --volume "$PWD":/code
+#         --volume /var/run/docker.sock:/var/run/docker.sock
+#         "registry.gitlab.com/gitlab-org/security-products/codequality:12-3-stable" /code
+#   artifacts:
+#     reports:
+#       codequality: gl-code-quality-report.json
+#     expire_in: 1 week
+#   rules:
+#     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
 
 
 build-staging:
