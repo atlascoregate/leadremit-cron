@@ -2,6 +2,7 @@
 namespace App\Trait;
 
 use App\Models\ApiLog;
+use App\Models\ThirdpartyLog;
 use Illuminate\Support\Carbon;
 
 trait SystemTraits
@@ -30,5 +31,23 @@ trait SystemTraits
             'response' => json_encode($response)
         ];
         ApiLog::logApiCall($log_data);
+    }
+
+    protected function logAPICall($url, $request = [], $response = [], $provider): void
+    {
+        try {
+
+            ThirdpartyLog::create(
+                [
+                    'product'  => config('app.name'),
+                    'provider' => $provider,
+                    'endpoint' => $url,
+                    'request'  => json_encode($request),
+                    'response' => json_encode($response)
+                ]
+            );
+        } catch (\Throwable $th) {
+            report($th);
+        }
     }
 }
