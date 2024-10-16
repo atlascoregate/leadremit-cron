@@ -34,4 +34,9 @@ return [
         'api_key' => env('CRONITOR_API_KEY'),
         'taskname' => env('CRONITOR_TASK_NAME'),
     ],
+    'mozfin' => [
+        'base_url'           => env('MOZFIN_BASE_URL'),
+        'authentication_key' => env('MOZFIN_AUTHENTICATION_KEY'),
+        'uniswitch_account'  => env('MOZFIN_UNISWITCH_ACCOUNT_NUMBER'),
+    ]
 ];
