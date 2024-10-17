@@ -33,8 +33,7 @@ class QueryMozfinVirtualAccounts extends Command
         $accounts = UserAccount::where('provider', 'Mozfin')->where('status', 'Active')->get();
 
         foreach ($accounts as $account) {
-            CheckForNewMozfinTransactions::dispatch($account->id);
+            CheckForNewMozfinTransactions::dispatch($account->id, $account->user_id)->onConnection('virtualaccount');
         }
-        Log::info('yolo');
     }
 }
