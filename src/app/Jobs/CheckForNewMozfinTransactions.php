@@ -16,28 +16,63 @@ class CheckForNewMozfinTransactions implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    /**
+     * @var string URL connecting wallet service
+     */
     protected string $walletServiceUrl;
 
+    /**
+     * @var string string to ensure request comes from cron service
+     */
+    protected string $walletServiceConnectionKey;
+
+    /**
+     * @var string current mozfin account number being processed
+     */
     protected string $accountNumber;
 
+    /**
+     * @var int number of items to fetch while quering account trasactions on mozfin
+     */
     protected $numberOfItems = 20;
 
     /**
-     * 
+     * @var int maximum increment with recursively searching for transaction
      */
-    protected $maximumNumberOfItems = 100;
+    protected $maximumItemsIncrement = 100;
 
+    /**
+     * @var int Determines when the recursion breaks.
+     */
     protected $maximumRecursionDepth = 5;
 
+    /**
+     * @var int ID of the merchant that the virtual account was created under their account
+     */
     protected Int $merchantId;
 
+    /**
+     * @var string URL to mozfin bank
+     */
     protected string $mozfinBaseUrl;
 
+    /**
+     * @var string authentication key for connecting to mozfin bank
+     */
     protected string $mozfinAuthenticationKey;
 
+    /**
+     * @var array array of transactions for the user account
+     */
     protected array $merchantTransactions;
 
-    protected string $referenceKey = "UniqueIdentifier";
+    /**
+     * @var str key that holds the reference for mozfin transactions uniqueness
+     */
+    protected string $referenceKey = "InstrumentNo";
+
+
+
 
     /**
      * Create a new job instance.
@@ -47,11 +82,12 @@ class CheckForNewMozfinTransactions implements ShouldQueue
     public function __construct($accountNumber, $merchantId)
     {
 
-        $this->mozfinBaseUrl           = config('services.mozfin.base_url');
-        $this->mozfinAuthenticationKey = config('services.mozfin.authentication_key');
-        $this->walletServiceUrl        = config('services.wallet_service.base_url');
-        $this->accountNumber           = $accountNumber;
-        $this->merchantId              = $merchantId;
+        $this->mozfinBaseUrl              = config('services.mozfin.base_url');
+        $this->mozfinAuthenticationKey    = config('services.mozfin.authentication_key');
+        $this->walletServiceUrl           = config('services.wallet_service.base_url');
+        $this->walletServiceConnectionKey = config('services.wallet_service.connection_key');
+        $this->accountNumber              = $accountNumber;
+        $this->merchantId                 = $merchantId;
     }
 
     /**
@@ -96,12 +132,12 @@ class CheckForNewMozfinTransactions implements ShouldQueue
             // We recursively find the last transaction from the history
             $newTransactions = $this->extractNewTransactions($mozfinTracking->reference, $this->numberOfItems);
 
-            // Log last reference to continue from this point on next sweep.
-            // if (!empty($newTransactions)) {
+            // Log last reference to continue from this point on next query.
+            if (!empty($newTransactions)) {
 
-            //     MozfinTransactionTracking::where(['account_number' => $this->accountNumber])
-            //         ->update(['reference' => $newTransactions[0][$this->referenceKey]]);
-            // }
+                MozfinTransactionTracking::where(['account_number' => $this->accountNumber])
+                    ->update(['reference' => $newTransactions[0][$this->referenceKey]]);
+            }
         } else {
 
             $newTransactions = $this->merchantTransactions;
@@ -129,15 +165,23 @@ class CheckForNewMozfinTransactions implements ShouldQueue
             $payload = [
                 "amount"        => $amountNaira,
                 "accountNumber" => $this->accountNumber,
-                "narration"     => $transaction['Narration']
+                "narration"     => $transaction['Narration'],
+                "reference"     => $transaction['InstrumentNo']
             ];
 
-            $url = sprintf('%s/api/v1/mozfin/complete-manual-spool', $this->walletServiceUrl);
+            $header = [
+                'Connection-Key' => $this->walletServiceConnectionKey,
+                'Content-Type'   => 'application/json',
+                'Accept'         => 'application/json',
+                'Cache-Control'  => 'no-cache'
+            ];
 
-            $response = Http::post($url, $payload)->json();
+            $url = sprintf('%s/api/v1/mozfin/process-manual-mozfin-transactions', $this->walletServiceUrl);
 
-            dd($response);
+            Http::withHeaders($header)->post($url, $payload)->json();
         }
+
+        Log::info(sprintf("Processed %s transactions", count($transactions)));
     }
 
     // Return only deposits from transfer
@@ -156,7 +200,6 @@ class CheckForNewMozfinTransactions implements ShouldQueue
 
     private function extractNewTransactions(string $reference, int $perPage, int $attempt = 1)
     {
-        Log::info($perPage);
 
         if ($attempt >= $this->maximumRecursionDepth) {
             throw new \Exception(sprintf('Existing reference (%s) not found after maximum attempts.', $reference));
@@ -181,9 +224,9 @@ class CheckForNewMozfinTransactions implements ShouldQueue
         if (!$lastReferenceFound) {
 
             // slow down
-            sleep(2);
+            sleep(1);
 
-            $itemsPerPage = $perPage + $this->maximumNumberOfItems;
+            $itemsPerPage = $perPage + $this->maximumItemsIncrement;
 
             $additionalTransactionQuery = $this->getMozfinTransactions($itemsPerPage);
 
@@ -201,232 +244,36 @@ class CheckForNewMozfinTransactions implements ShouldQueue
 
     private function testWalletServiceConnection()
     {
+        $exceptionMessage = 'Unable to establish connection with Wallet Service which is a dependency to complete transaction steps.';
         try {
             $walletHealthUrl = sprintf('%s/api/v1', $this->walletServiceUrl);
-            Http::timeout(10)->get($walletHealthUrl);
+
+            $response = Http::timeout(10)->get($walletHealthUrl);
+
+            if (!$response->ok()) {
+
+                throw new \Exception($exceptionMessage);
+            }
         } catch (\Throwable $th) {
-            throw new \Exception('Unable to establish connection with Wallet Service which is a dependency to complete transaction steps.');
+            throw new \Exception($exceptionMessage);
         }
     }
 
     private function getMozfinTransactions($numberOfItems)
     {
+        $url = sprintf(
+            "BankOneWebAPI/api/Account/GetTransactions/2?authToken=%s&accountNumber=%s",
+            urlencode($this->mozfinAuthenticationKey),
+            urlencode($this->accountNumber),
+            urlencode($numberOfItems),
+        );
 
-        return  [
-            "Message" => [
-                [
-                    "Id" => 329934,
-                    "CurrentDate" => "2024-10-03T16:58:24",
-                    "IsReversed" => false,
-                    "ReversalReferenceNo" => null,
-                    "WithdrawableAmount" => 0,
-                    "UniqueIdentifier" => "XXXXXXXXXXXXX",
-                    "InstrumentNo" => "XXXXXXXXXXXXX",
-                    "TransactionDate" => "2024-10-03T00:00:00",
-                    "TransactionDateString" => "Thursday, October 3, 2024 12:00 AM",
-                    "ReferenceID" => "A2410030029",
-                    "Narration" => "Transfer from subaccount 1100046267",
-                    "Amount" => 30000,
-                    "OpeningBalance" => 5048265,
-                    "Balance" => 5068265,
-                    "PostingType" => "ISOPosting",
-                    "Debit" => "",
-                    "Credit" => "200.00",
-                    "IsCardTransation" => false,
-                    "AccountNumber" => null,
-                    "ServiceCode" => "1007",
-                    "RecordType" => "Credit",
-                    "ProductInfo" => null
-                ],
-                [
-                    "Id" => 329934,
-                    "CurrentDate" => "2024-10-03T16:58:24",
-                    "IsReversed" => false,
-                    "ReversalReferenceNo" => null,
-                    "WithdrawableAmount" => 0,
-                    "UniqueIdentifier" => "VH09NYRLGIUL",
-                    "InstrumentNo" => "VH09NYRLGIUL",
-                    "TransactionDate" => "2024-10-03T00:00:00",
-                    "TransactionDateString" => "Thursday, October 3, 2024 12:00 AM",
-                    "ReferenceID" => "A2410030026",
-                    "Narration" => "Transfer from subaccount 1100046267",
-                    "Amount" => 20000,
-                    "OpeningBalance" => 5048265,
-                    "Balance" => 5068265,
-                    "PostingType" => "ISOPosting",
-                    "Debit" => "",
-                    "Credit" => "200.00",
-                    "IsCardTransation" => false,
-                    "AccountNumber" => null,
-                    "ServiceCode" => "1007",
-                    "RecordType" => "Credit",
-                    "ProductInfo" => null
-                ],
-                [
-                    "Id" => 330029,
-                    "CurrentDate" => "2024-10-07T11:49:56",
-                    "IsReversed" => false,
-                    "ReversalReferenceNo" => null,
-                    "WithdrawableAmount" => 0,
-                    "UniqueIdentifier" => "020075666010071149550000000000000000000000",
-                    "InstrumentNo" => "100711482289",
-                    "TransactionDate" => "2024-10-07T00:00:00",
-                    "TransactionDateString" => "Monday, October 7, 2024 12:00 AM",
-                    "ReferenceID" => "A2410070017",
-                    "Narration" => "Mozfin-test|OLASUNKANMI  OYEDEPO|Wema Bank|Eyowel Majiri",
-                    "Amount" => 20000,
-                    "OpeningBalance" => 49002,
-                    "Balance" => 69002,
-                    "PostingType" => "ISOPosting",
-                    "Debit" => "",
-                    "Credit" => "200.00",
-                    "IsCardTransation" => false,
-                    "AccountNumber" => null,
-                    "ServiceCode" => "1018",
-                    "RecordType" => "Credit",
-                    "ProductInfo" => null
-                ],
-                [
-                    "Id" => 329942,
-                    "CurrentDate" => "2024-10-04T10:22:09",
-                    "IsReversed" => false,
-                    "ReversalReferenceNo" => null,
-                    "WithdrawableAmount" => 0,
-                    "UniqueIdentifier" => "020074152410041022080000000000000000000000",
-                    "InstrumentNo" => "100410212900",
-                    "TransactionDate" => "2024-10-03T00:00:00",
-                    "TransactionDateString" => "Thursday, October 3, 2024 12:00 AM",
-                    "ReferenceID" => "A2410030033",
-                    "Narration" => "Mj|EYOWEL MAJIRI EMMANUEL|GTB|EYOWEL MAJIRI",
-                    "Amount" => 20000,
-                    "OpeningBalance" => 29002,
-                    "Balance" => 49002,
-                    "PostingType" => "ISOPosting",
-                    "Debit" => "",
-                    "Credit" => "200.00",
-                    "IsCardTransation" => false,
-                    "AccountNumber" => null,
-                    "ServiceCode" => "1018",
-                    "RecordType" => "Credit",
-                    "ProductInfo" => null
-                ],
-                [
-                    "Id" => 329935,
-                    "CurrentDate" => "2024-10-03T16:58:24",
-                    "IsReversed" => false,
-                    "ReversalReferenceNo" => null,
-                    "WithdrawableAmount" => 0,
-                    "UniqueIdentifier" => "VH09NYRLGIUL",
-                    "InstrumentNo" => "VH09NYRLGIUL",
-                    "TransactionDate" => "2024-10-03T00:00:00",
-                    "TransactionDateString" => "Thursday, October 3, 2024 12:00 AM",
-                    "ReferenceID" => "A2410030026",
-                    "Narration" => "Transfer from subaccount 1100046267",
-                    "Amount" => 20000,
-                    "OpeningBalance" => 49002,
-                    "Balance" => 29002,
-                    "PostingType" => "ISOPosting",
-                    "Debit" => "200.00",
-                    "Credit" => "",
-                    "IsCardTransation" => false,
-                    "AccountNumber" => null,
-                    "ServiceCode" => "1007",
-                    "RecordType" => "Debit",
-                    "ProductInfo" => null
-                ],
-                [
-                    "Id" => 329817,
-                    "CurrentDate" => "2024-10-03T13:32:57",
-                    "IsReversed" => false,
-                    "ReversalReferenceNo" => null,
-                    "WithdrawableAmount" => 0,
-                    "UniqueIdentifier" => null,
-                    "InstrumentNo" => null,
-                    "TransactionDate" => "2024-09-30T00:00:00",
-                    "TransactionDateString" => "Monday, September 30, 2024 12:00 AM",
-                    "ReferenceID" => "AE24093099999",
-                    "Narration" => "INTEREST CAPITALIZED FOR Sep-2024- 03900011000004626",
-                    "Amount" => 2,
-                    "OpeningBalance" => 49000,
-                    "Balance" => 49002,
-                    "PostingType" => "EndOfDayPosting",
-                    "Debit" => "",
-                    "Credit" => "0.02",
-                    "IsCardTransation" => false,
-                    "AccountNumber" => null,
-                    "ServiceCode" => null,
-                    "RecordType" => "Credit",
-                    "ProductInfo" => null
-                ],
-                [
-                    "Id" => 329631,
-                    "CurrentDate" => "2024-10-03T13:32:52",
-                    "IsReversed" => false,
-                    "ReversalReferenceNo" => null,
-                    "WithdrawableAmount" => 0,
-                    "UniqueIdentifier" => null,
-                    "InstrumentNo" => null,
-                    "TransactionDate" => "2024-09-30T00:00:00",
-                    "TransactionDateString" => "Monday, September 30, 2024 12:00 AM",
-                    "ReferenceID" => "AE24093099999",
-                    "Narration" => "SMS Charge for Sep-2024",
-                    "Amount" => 1000,
-                    "OpeningBalance" => 50000,
-                    "Balance" => 49000,
-                    "PostingType" => "EndOfDayPosting",
-                    "Debit" => "10.00",
-                    "Credit" => "",
-                    "IsCardTransation" => false,
-                    "AccountNumber" => null,
-                    "ServiceCode" => null,
-                    "RecordType" => "Debit",
-                    "ProductInfo" => null
-                ],
-                [
-                    "Id" => 329353,
-                    "CurrentDate" => "2024-09-30T14:11:53",
-                    "IsReversed" => false,
-                    "ReversalReferenceNo" => null,
-                    "WithdrawableAmount" => 0,
-                    "UniqueIdentifier" => "020071598009301411530000000000000000000000",
-                    "InstrumentNo" => "93014114300",
-                    "TransactionDate" => "2024-09-30T00:00:00",
-                    "TransactionDateString" => "Monday, September 30, 2024 12:00 AM",
-                    "ReferenceID" => "A2409300026",
-                    "Narration" => "Transfer|EYOWEL MAJIRI EMMANUEL|GTB|EYOWEL MAJIRI",
-                    "Amount" => 50000,
-                    "OpeningBalance" => 0,
-                    "Balance" => 50000,
-                    "PostingType" => "ISOPosting",
-                    "Debit" => "",
-                    "Credit" => "500.00",
-                    "IsCardTransation" => false,
-                    "AccountNumber" => null,
-                    "ServiceCode" => "1018",
-                    "RecordType" => "Credit",
-                    "ProductInfo" => null
-                ]
-            ],
-            "TransactionTrackingRef" => null,
-            "Page" => null
-        ];
+        $response = Http::withHeaders([
+            "Content-Type" => "application/json",
+            "cache-control" => "no-cache"
+        ])->baseUrl($this->mozfinBaseUrl)
+            ->get($url);
 
-        // $url = sprintf(
-        //     "BankOneWebAPI/api/Account/GetTransactions/2?authToken=%s&accountNumber=%s",
-        //     urlencode($this->mozfinAuthenticationKey),
-        //     urlencode($this->accountNumber),
-        //     urlencode($numberOfItems),
-        // );
-
-        // $response = Http::withHeaders([
-        //     "Content-Type" => "application/json",
-        //     "cache-control" => "no-cache"
-        // ])->baseUrl($this->mozfinBaseUrl)
-        //     ->get($url);
-
-
-        // if ($response->ok()) {
-        //     return $response->json();
-        // }
+        return $response->json();
     }
 }

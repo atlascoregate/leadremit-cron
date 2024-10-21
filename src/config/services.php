@@ -40,6 +40,7 @@ return [
         'uniswitch_account'  => env('MOZFIN_UNISWITCH_ACCOUNT_NUMBER'),
     ],
     'wallet_service' => [
-        'base_url' => env('WALLET_SERVICE_BASEURL')
+        'base_url'       => env('WALLET_SERVICE_BASEURL'),
+        'connection_key' => env('WALLET_SERVICE_CONNECTION_KEY')
     ]
 ];
