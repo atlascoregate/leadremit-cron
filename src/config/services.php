@@ -38,5 +38,9 @@ return [
         'base_url'           => env('MOZFIN_BASE_URL'),
         'authentication_key' => env('MOZFIN_AUTHENTICATION_KEY'),
         'uniswitch_account'  => env('MOZFIN_UNISWITCH_ACCOUNT_NUMBER'),
+    ],
+    'wallet_service' => [
+        'base_url'       => env('WALLET_SERVICE_BASEURL'),
+        'connection_key' => env('WALLET_SERVICE_CONNECTION_KEY')
     ]
 ];
