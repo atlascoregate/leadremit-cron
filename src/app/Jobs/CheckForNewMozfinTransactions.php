@@ -176,7 +176,7 @@ class CheckForNewMozfinTransactions implements ShouldQueue
                 'Cache-Control'  => 'no-cache'
             ];
 
-            $url = sprintf('%s/api/v1/mozfin/process-manual-mozfin-transactions', $this->walletServiceUrl);
+            $url = sprintf('%s/mozfin/process-manual-mozfin-transactions', $this->walletServiceUrl);
 
             Http::withHeaders($header)->post($url, $payload)->json();
         }
