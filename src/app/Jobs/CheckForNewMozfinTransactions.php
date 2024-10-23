@@ -71,9 +71,6 @@ class CheckForNewMozfinTransactions implements ShouldQueue
      */
     protected string $referenceKey = "InstrumentNo";
 
-
-
-
     /**
      * Create a new job instance.
      *
@@ -97,7 +94,10 @@ class CheckForNewMozfinTransactions implements ShouldQueue
      */
     public function handle()
     {
+        Log::debug(sprintf('Checking for Mozfin transactions for account: %s', $this->accountNumber));
+
         try {
+
 
             $this->testWalletServiceConnection();
 
@@ -112,6 +112,9 @@ class CheckForNewMozfinTransactions implements ShouldQueue
                 $this->merchantTransactions = $creditTransactions;
 
                 $this->processTransactions();
+            } else {
+
+                Log::debug(sprintf('No new transactions found for account number: %s ', $this->accountNumber));
             }
         } catch (\Throwable $th) {
             report($th);
@@ -123,11 +126,19 @@ class CheckForNewMozfinTransactions implements ShouldQueue
 
     private function processTransactions()
     {
+        if (empty($this->merchantTransactions)) {
+
+            Log::debug(sprintf('No new transactions after filtering credit for account: %s', $this->accountNumber));
+
+            return;
+        }
 
         // Check if user exists in the tracking log so we get a reference point.
         $mozfinTracking = MozfinTransactionTracking::whereAccountNumber($this->accountNumber)->first();
 
         if ($mozfinTracking) {
+
+            Log::debug(sprintf('Account number (%s) previously queried. Fetching new transactions from last point.', $this->accountNumber));
 
             // We recursively find the last transaction from the history
             $newTransactions = $this->extractNewTransactions($mozfinTracking->reference, $this->numberOfItems);
@@ -135,10 +146,14 @@ class CheckForNewMozfinTransactions implements ShouldQueue
             // Log last reference to continue from this point on next query.
             if (!empty($newTransactions)) {
 
+                Log::debug(sprintf('Updating reference for account number: %s ', $this->accountNumber));
+
                 MozfinTransactionTracking::where(['account_number' => $this->accountNumber])
                     ->update(['reference' => $newTransactions[0][$this->referenceKey]]);
             }
         } else {
+
+            Log::debug(sprintf('Creating new reference for account number: %s ', $this->accountNumber));
 
             $newTransactions = $this->merchantTransactions;
 
@@ -181,7 +196,7 @@ class CheckForNewMozfinTransactions implements ShouldQueue
             Http::withHeaders($header)->post($url, $payload)->json();
         }
 
-        Log::info(sprintf("Processed %s transactions", count($transactions)));
+        Log::info(sprintf("Processed %s new transactions", count($transactions)));
     }
 
     // Return only deposits from transfer
@@ -244,6 +259,7 @@ class CheckForNewMozfinTransactions implements ShouldQueue
 
     private function testWalletServiceConnection()
     {
+        Log::debug('Testing wallet service connection...');
         $exceptionMessage = 'Unable to establish connection with Wallet Service which is a dependency to complete transaction steps.';
         try {
             $walletHealthUrl = sprintf('%s/api/v1', $this->walletServiceUrl);
@@ -254,13 +270,22 @@ class CheckForNewMozfinTransactions implements ShouldQueue
 
                 throw new \Exception($exceptionMessage);
             }
+
+            Log::debug('Wallet service connection ok!');
         } catch (\Throwable $th) {
+            Log::error('Wallet service connection failed!');
             throw new \Exception($exceptionMessage);
         }
     }
 
     private function getMozfinTransactions($numberOfItems)
     {
+        if (config('app.env') !== 'production') {
+            return [
+                'Message' => []
+            ];
+        }
+
         $url = sprintf(
             "BankOneWebAPI/api/Account/GetTransactions/2?authToken=%s&accountNumber=%s",
             urlencode($this->mozfinAuthenticationKey),
