@@ -262,9 +262,8 @@ class CheckForNewMozfinTransactions implements ShouldQueue
         Log::debug('Testing wallet service connection...');
         $exceptionMessage = 'Unable to establish connection with Wallet Service which is a dependency to complete transaction steps.';
         try {
-            $walletHealthUrl = sprintf('%s/api/v1', $this->walletServiceUrl);
 
-            $response = Http::timeout(10)->get($walletHealthUrl);
+            $response = Http::timeout(10)->get($this->walletServiceUrl);
 
             if (!$response->ok()) {
 
