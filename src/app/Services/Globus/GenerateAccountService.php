@@ -151,7 +151,6 @@ class GenerateAccountService extends Base
             $bvnResponse = $this->validateBvn($data, $userAccountTrail);
             if ($bvnResponse["status"] === true) {
                 $rcResponse = $this->validate_RC_NO($data, $userAccountTrail);
-                Log::info($rcResponse);
                 if($rcResponse["status"] === true) {
                     $this->virtualAccountCreation($data, $userAccountTrail, $rcResponse["valid_account_name"]);
                 }
@@ -217,6 +216,7 @@ class GenerateAccountService extends Base
 
             if(config('app.env') === "local" || config('app.env') === "staging") {
                 $userAccountTrail->corporate_provider_response = Status::SUCCESS_IDENTITY_RESPONSE;
+                $userAccountTrail->save();
                 return ["status" => true, "valid_account_name" => $data->business_name];
             }
             
@@ -298,6 +298,7 @@ class GenerateAccountService extends Base
     {
         $path = ( $payload->account_type === Status::CORPORATE ) ? self::VIRTUAL_ACCOUNT_CORPORATE : self::VIRTUAL_ACCOUNT_PERSONAL;
         $response = $this->makeProtectedPost($path, $this->constructPayload($payload, $validated_account_name));
+        Log::info($response);
         if($response && isset($response['responsecode']) && $response['responsecode'] === Enum::SUCCESS_CODE) {
 
             $this->updateUserAccountTrail($userAccountTrail, $response, $validated_account_name, Status::SUCCESSFUL); /** Update user account trail */
