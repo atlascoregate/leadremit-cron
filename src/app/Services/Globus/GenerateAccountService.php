@@ -149,9 +149,9 @@ class GenerateAccountService extends Base
         if($data->account_type === Status::CORPORATE) {
             /** Validate BVN and RC NUMBER */
             $bvnResponse = $this->validateBvn($data, $userAccountTrail);
-            Log::info($bvnResponse);
             if ($bvnResponse["status"] === true) {
                 $rcResponse = $this->validate_RC_NO($data, $userAccountTrail);
+                Log::info($rcResponse);
                 if($rcResponse["status"] === true) {
                     $this->virtualAccountCreation($data, $userAccountTrail, $rcResponse["valid_account_name"]);
                 }
