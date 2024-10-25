@@ -8,6 +8,7 @@ use App\Enum\RequestChannel;
 use App\Services\Globus\Enum;
 use Illuminate\Support\Carbon;
 use App\Jobs\NotifyUserAccountJob;
+use Illuminate\Support\Facades\Log;
 use App\Services\UserAccount\StoreService;
 
 class GenerateAccountService extends Base
@@ -148,6 +149,7 @@ class GenerateAccountService extends Base
         if($data->account_type === Status::CORPORATE) {
             /** Validate BVN and RC NUMBER */
             $bvnResponse = $this->validateBvn($data, $userAccountTrail);
+            Log::info($bvnResponse);
             if ($bvnResponse["status"] === true) {
                 $rcResponse = $this->validate_RC_NO($data, $userAccountTrail);
                 if($rcResponse["status"] === true) {
