@@ -14,23 +14,17 @@ class StoreService
     protected mixed $data;
     protected User|null $user;
 
-    public function __construct(mixed $data = null, User $user = null)
+    public function __construct(mixed $data = [], User $user = null)
     {
         $this->data = $data;
         $this->user = $user;
     }
 
-    public function run(): mixed
+    public function run()
     {
-        return UserAccount::firstOrCreate(
+        return UserAccount::create(
             [
-                "user_id"        => $this->user->id,
-                "bvn"            => $this->data['bvn'],
-                "account_number" => $this->data['account_number'],
-                "provider"       => $this->data['provider'],
-            ],
-            [
-                "user_id"            => $this->user->id,
+                "user_id"            => $this->data['user_id'],
                 "bank"               => $this->data['bank'],
                 "bvn"                => $this->data['bvn'],
                 "account_name"       => $this->data['account_name'],
@@ -42,9 +36,9 @@ class StoreService
                 "validity_type"      => $this->data['validity_type'] ?? Status::PERMANENT,
                 "expires_at"         => $this->data['expires_at'] ?? null,
                 "account_type"       => $this->data['account_type'] ?? null,
-                "is_parent"          => isset($this->data['is_parent']) && (bool)$this->data['is_parent'],
+                "is_parent"          => isset($this->data['is_parent']) && (bool) $this->data['is_parent'],
                 "meta"               => isset($this->data['meta']) ? json_encode($this->data['meta']) : null,
-                "subaccount_id"      => $this->data['subAccount'] ?? null,
+                "subaccount_id"      => $this->data['sub_account_id'] ?? null,
                 "customer_reference" => $this->data['customer_reference'] ?? null
             ]
         );
