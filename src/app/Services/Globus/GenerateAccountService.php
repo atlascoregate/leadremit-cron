@@ -298,6 +298,7 @@ class GenerateAccountService extends Base
     {
         $path = ( $payload->account_type === Status::CORPORATE ) ? self::VIRTUAL_ACCOUNT_CORPORATE : self::VIRTUAL_ACCOUNT_PERSONAL;
         $response = $this->makeProtectedPost($path, $this->constructPayload($payload, $validated_account_name));
+        Log::info($response);
         if($response && isset($response['responsecode']) && $response['responsecode'] === Enum::SUCCESS_CODE) {
 
             $this->updateUserAccountTrail($userAccountTrail, $response, $validated_account_name, Status::SUCCESSFUL); /** Update user account trail */
