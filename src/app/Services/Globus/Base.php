@@ -73,7 +73,7 @@ class Base
      * 
      * @param string $path
      * @param mixed $data
-     * @return array|mixed
+     * @return mixed
      */
     protected function makeProtectedPost(string $path, mixed $data): mixed
     {
@@ -90,7 +90,7 @@ class Base
             $data
         )->json();
    
-        return $response;
+        return $response ?? [];
     }
 
     /**

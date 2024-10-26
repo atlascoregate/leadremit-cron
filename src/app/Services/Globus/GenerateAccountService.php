@@ -163,7 +163,7 @@ class GenerateAccountService extends Base
      * 
      * @param mixed $data 
      * @param mixed $userAccountTrail 
-     * @return bool
+     * @return array
      */
     public function validateBvn(mixed $data, mixed $userAccountTrail): array
     {
@@ -298,7 +298,6 @@ class GenerateAccountService extends Base
     {
         $path = ( $payload->account_type === Status::CORPORATE ) ? self::VIRTUAL_ACCOUNT_CORPORATE : self::VIRTUAL_ACCOUNT_PERSONAL;
         $response = $this->makeProtectedPost($path, $this->constructPayload($payload, $validated_account_name));
-        Log::info($response);
         if($response && isset($response['responsecode']) && $response['responsecode'] === Enum::SUCCESS_CODE) {
 
             $this->updateUserAccountTrail($userAccountTrail, $response, $validated_account_name, Status::SUCCESSFUL); /** Update user account trail */
@@ -309,10 +308,12 @@ class GenerateAccountService extends Base
             ->onQueue('webhook'); /** Notify user account job */
 
         } else if ($response && isset($response['responsemessage'])) {
-            $this->updateUserAccountTrail($payload, $response); /** Update user account trail */
+            $response["result"]["virtualaccount"] = null;
+            $this->updateUserAccountTrail($userAccountTrail, $response); /** Update user account trail */
         } else {
             $response['responsemessage'] = "Could not process account number generation";
-            $this->updateUserAccountTrail($payload, $response); /** Update user account trail */
+            $response["result"]["virtualaccount"] = null;
+            $this->updateUserAccountTrail($userAccountTrail, $response); /** Update user account trail */
         }
     }
 
@@ -329,6 +330,7 @@ class GenerateAccountService extends Base
         (
             new StoreService(
                 [
+                    "user_id" => $payload->user->id,
                     "account_name" => $validated_account_name,
                     "account_number" => $response["result"]["virtualaccount"],
                     "bank" => $payload->channel,
@@ -340,8 +342,7 @@ class GenerateAccountService extends Base
                     "is_parent" => $payload->is_parent,
                     "meta" => $payload,
                     "request_channel" => RequestChannel::API
-                ],
-                $payload->user
+                ]
             )
         )->run();
     }
