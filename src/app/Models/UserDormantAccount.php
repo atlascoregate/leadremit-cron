@@ -12,6 +12,8 @@ class UserDormantAccount extends Model
 
     protected $table = 'user_dormant_accounts';
 
+    protected $guarded = [];
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

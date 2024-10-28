@@ -6,6 +6,7 @@ use App\Enum\TransactionStatus;
 use App\Models\Transaction;
 use App\Models\WebhookEventLog;
 use App\Trait\ApiSecretTrait;
+use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -41,42 +42,56 @@ class NotifyCustomerJob implements ShouldQueue
     {
         if ($this->transaction->user->enable_webhook) {
             $attempts = 1;
-            $retries = env('RETRY') ?? 0;
-            $retryWait = env('RETRY_WAIT') ?? 50;
+            $retries = env('RETRY') ?? 1;
+            $retryWait = env('RETRY_WAIT') ?? 50000; // usleep expects microseconds
+
             $event = Str::lower($this->transaction->transaction_type).".".Str::lower(str_replace(' ', '', $this->transaction->payment_type)).".".Str::lower($this->transaction->status);
-            $data = $this->constructWebhookPayload($event);
-            do {
-                $response = Http::withHeaders(
-                    [
-                        "Content-Type" => "application/json",
-                        "x-api-key" => base64_encode("{$this->transaction->user->public_key};{$this->transaction->user->secret_key}")
-                    ]
-                )->post(
-                    $this->transaction->user->webhook_url,
-                    $data
-                );
+            try {
+                $data = $this->constructWebhookPayload($event);
+                do {
+                    // if ($attempts > 1) {
+                    //     usleep($retryWait); // Delay before retrying
+                    // }
 
-                WebhookEventLog::create(
-                    [
-                        "user_id" => $this->transaction->user->id,
-                        "webhook_url" => $this->transaction->user->webhook_url,
-                        "event" => $event,
-                        "payload" => json_encode($data),
-                        "last_status_code" => $response->status(),
-                        "last_response" => $response->json(),
-                        "last_exception" => $response->toException() ? $response->toException()->getMessage() : null,
-                        "attempt" => $attempts
-                    ]
-                );
+                    $response = Http::withHeaders(
+                        [
+                            "Content-Type" => "application/json",
+                            "x-api-key" => base64_encode("{$this->transaction->user->public_key};{$this->transaction->user->secret_key}")
+                        ]
+                    )->post(
+                        $this->transaction->user->webhook_url,
+                        $data
+                    );
 
-                if ($attempts > 1) {
-                    usleep($retryWait);
-                    if ($attempts == ($retries - 1)) {
-                        $encodedData = json_encode($data);
-                        Log::info("Maximum log attempt reached for : {$encodedData}");
-                    }
-                }
-            } while ((!$response->status() || ($response->status() >= 500 && $response->status() < 600)) && ($attempts++ <= $retries));
+                    Log::info('Webhook Response', [
+                        'url' => $this->transaction->user->webhook_url,
+                        'status' => $response->status(),
+                        'body' => $response->body()
+                    ]);
+
+                    WebhookEventLog::create(
+                        [
+                            "user_id" => $this->transaction->user->id,
+                            "webhook_url" => $this->transaction->user->webhook_url,
+                            "event" => $event,
+                            "payload" => json_encode($data),
+                            "last_status_code" => $response->status(),
+                            "last_response" => json_encode($response->json()),
+                            "last_exception" => $response->toException() ? $response->toException()->getMessage() : null,
+                            "attempt" => $attempts
+                        ]
+                    );
+
+                    // if ($attempts > $retries) {
+                    //     Log::info("Maximum retry attempts reached for webhook: {$this->transaction->user->webhook_url} with data: " . json_encode($data));
+                    //     break;
+                    // }
+                    $attempts++;
+                } while ((!$response->status() || ($response->status() >= 500 && $response->status() < 600)) && ($attempts <= $retries));
+            }catch(Exception $e)
+            {
+                Log::error("Webhook error: " . $e->getMessage());
+            }
         }
     }
 
@@ -130,8 +145,8 @@ class NotifyCustomerJob implements ShouldQueue
     private function getSubaccountExpectedSettlement(): array
     {
         return [
-            "token" => $this->transaction->website->token,
-            "expectedSettlementAmount" => $this->calculateSettlementAmount(
+            "token" => $this->transaction->website->token ?? null,
+            "expectedSettlementAmount" => (!isset($this->transaction->website->percentage))? null : $this->calculateSettlementAmount(
                 $this->transaction->net_amount,
                 $this->transaction->website->percentage
             )

@@ -4,15 +4,19 @@ namespace App\Services\PayoutService;
 
 use App\Enum\Channel;
 use App\Enum\LogType;
+use App\Enum\TransactionType;
 use App\Models\ApiLog;
 use App\Models\Charge;
 use GuzzleHttp\Client;
 use App\Models\Transaction;
+use App\Models\SettlementRef;
 use App\Enum\TransactionStatus;
 use App\Exceptions\ApiException;
 use App\Jobs\WalletJob;
 use App\Models\User;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Log;
+use App\Enum\Status;
 
 trait PayoutTrait
 {
@@ -121,11 +125,17 @@ trait PayoutTrait
 
     public function transferDTO($recipient, $data, $user, $reference)
     {
+        if($data['narration'] != null){
+            $narration = $data['narration'] . " with reference no : " . $reference;
+        }else{
+            $narration = 'Payment with reference no : ' . $reference;
+        }
+
         $meta = json_decode($user->meta);
         $businessName = $meta->business_name;
         $payload = [
             "reference" => $reference,
-            "narration" => 'Payment with reference no : ' . $reference,
+            "narration" => $narration,
             "amount" => $data['amount'],
             "bankCode" =>  $data['bank_code'],
             "accountNumber" => $recipient->account_number,
@@ -148,13 +158,38 @@ trait PayoutTrait
         if ($this->isFailed($response)) {
             $transaction = $this->updateTransaction($transaction, $response, TransactionStatus::FAILED, $recipient);
             //reverse transaction if failed
-            $this->reverseDebit($transaction, $user);
+            /** Update to check for Sarepay Settlement */
+            if(Str::contains("SRPSMT_", $transaction->customer_reference)) {
+                $settlementRef = SettlementRef::where("reference", $transaction->customer_referene);
+                $settlementRef->status = Status::FAILED;
+                $settlementRef->save();
+
+            } else if ($transaction->parent_transaction &&
+                       $transaction->parent_transaction->payment_type === TransactionType::VIRTUAL_ACCOUNT) {
+                $transaction->parent_transaction->schedule_for_refund = false;
+                $transaction->parent_transaction->refund_attempt = $transaction->parent_transaction->refund_attempt + 1;
+                $transaction->parent_transaction->save();
+            } else {
+                $this->reverseDebit($transaction, $user);
+            }
 
         } else if ($this->isSuccessfull($response)) {
             //complete debit leg
             $this->completeDebit($transaction, $user);
 
             $transaction = $this->updateTransaction($transaction, $response, TransactionStatus::SUCCESSFUL, $recipient);
+            /** Update to check for Sarepay Settlement */
+            if(Str::contains("SRPSMT_", $transaction->customer_reference)) {
+                $settlementRef = SettlementRef::where("reference", $transaction->customer_referene);
+                $settlementRef->status = Status::SUCCESSFUL;
+                $settlementRef->save();
+            } else if ($transaction->parent_transaction &&
+                       $transaction->parent_transaction->payment_type === TransactionType::VIRTUAL_ACCOUNT) {
+                $transaction->parent_transaction->schedule_for_refund = true;
+                $transaction->parent_transaction->refunded = true;
+                $transaction->parent_transaction->refund_attempt = $transaction->parent_transaction->refund_attempt + 1;
+                $transaction->parent_transaction->save();
+            }
         } else {
             $transaction = $this->updateRecipient($transaction, $recipient);
         }
@@ -186,7 +221,7 @@ trait PayoutTrait
     public function updateTransaction($transaction, $response = null, $status = TransactionStatus::SUCCESSFUL, $recipient = null)
     {
         $transaction->status = $status;
-        $transaction->provider_status = isset($response->error)  ? $response->error : (isset($response->message) ? $response->message : null);
+        $transaction->provider_status = $response->error ?? ($response->message ?? null);
         $transaction->provider_reference = isset($response->data) ? $response->data->internalReference : 0;
         $transaction->account_reference = isset($response->data) ? $response->data->channel : 0;
         $transaction->session_id = isset($response->data) ? $response->data->processorReference : null;
@@ -207,7 +242,7 @@ trait PayoutTrait
     public function updateTransactionStatus($transaction, $response, $status = TransactionStatus::SUCCESSFUL)
     {
         $transaction->status = $status;
-        $transaction->provider_status = isset($response->message) ? $response->message : null;
+        $transaction->provider_status = $response->message ?? null;
         $transaction->provider_reference = isset($response->data) ? $response->data->reference : null;
         $transaction->session_id = isset($response->data) ? $response->data->traceId : null;
         $transaction->save();

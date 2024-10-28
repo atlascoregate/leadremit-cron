@@ -10,7 +10,7 @@ class UserAccount extends Model
 {
     use HasFactory;
 
-    protected $table = 'user_accounts';
+    public $guarded = [];
 
     public function user(): BelongsTo
     {

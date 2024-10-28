@@ -12,6 +12,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\EncryptionKey;
 
 class User extends Authenticatable
 {
@@ -109,5 +110,9 @@ class User extends Authenticatable
         return $this->hasOne(Wallet::class)->value($balanceType) ?? 0;
     }
 
+    public function encryptionKey()
+    {
+        return $this->hasOne(EncryptionKey::class);
+    }
 
 }

@@ -2,13 +2,7 @@
 
 namespace App\Console;
 
-use App\Jobs\CleanupOnetimeValidityJob;
 use App\Jobs\CompleteVirtualAccountDepositJob;
-use App\Jobs\CustomSettlementJob;
-use App\Jobs\PrepareSettlementJob;
-use App\Jobs\SamedaySettlementJob;
-use App\Jobs\TPlusOneSettlementJob;
-use App\Jobs\UpdateSettlementJob;
 // use App\Jobs\WalletBalanceAlertJob;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
@@ -24,12 +18,16 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule): void
     {
         $schedule->job((new CompleteVirtualAccountDepositJob)->onQueue('virtualaccount'))->everyMinute();
-        $schedule->job((new SamedaySettlementJob)->onQueue('settlement'))->dailyAt("23:45");
-        $schedule->job((new TPlusOneSettlementJob)->onQueue('settlement'))->dailyAt("07:00");
-        $schedule->job((new CustomSettlementJob)->onQueue('settlement'))->dailyAt("07:00");
-        $schedule->job((new UpdateSettlementJob)->onQueue('settlement'))->everyThirtyMinutes();
-        $schedule->job((new CleanupOnetimeValidityJob)->onQueue('core'))->everyThirtyMinutes();
         // $schedule->job((new WalletBalanceAlertJob)->onQueue('core'))->hourly();
+
+        #Temporarily disable untile finance is ready for automated settlement
+        // $schedule->command('job:samedaysettlement')->dailyAt("23:45");
+        // $schedule->command('job:tplusonesettlement')->dailyAt("07:00");
+        // $schedule->command('job:updatesettlement')->everyThirtyMinutes();
+        $schedule->command('job:completeonetimevalidity')->everyThirtyMinutes();
+        $schedule->command('job:virtualaccountrefund')->everyFifteenMinutes();
+        $schedule->command('app:query-pending-mozfin-cleanup')->hourly();
+        $schedule->command('command:query-mozfin-virtual-accounts')->everyTwoMinutes();
     }
 
     /**

@@ -14,6 +14,10 @@ class Transaction extends Model
 
     protected $table = 'transactions';
 
+    protected $casts = [
+        'meta' => 'json'
+    ];
+
     public static function logTransaction($data)
     {
         $log = new Transaction();
@@ -157,5 +161,21 @@ class Transaction extends Model
     public function website(): BelongsTo
     {
         return $this->belongsTo(Website::class);
+    }
+
+    /**
+     * @return BelongsTo
+     */
+    public function parent_transaction(): BelongsTo
+    {
+        return $this->belongsTo(Transaction::class, 'parent_transaction_id', 'id');
+    }
+
+    public function getBankDetails()
+    {
+        return [
+            "bank_code"      => isset($this->meta['notification']) ? $this->meta['notification']['bankcode'] : null,
+            "account_number" => isset($this->meta['notification']) ? $this->meta['notification']['originatoraccountnumber'] : null,
+        ];
     }
 }

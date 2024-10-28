@@ -8,4 +8,6 @@ use Illuminate\Database\Eloquent\Model;
 class UserAccountTrail extends Model
 {
     use HasFactory;
+
+    protected $guarded = [];
 }
