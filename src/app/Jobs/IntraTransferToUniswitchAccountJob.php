@@ -65,10 +65,13 @@ class IntraTransferToUniswitchAccountJob implements ShouldQueue
 
         $accountBalanceKobo = floatval($accountEnquiry['AvailableBalance']);
 
-        if ($accountBalanceKobo > 0) {
+        // Minus N200 (20000 kobo) which is the minimum balance on Mozfin.
+        $actualTransferableBalance = $accountBalanceKobo - 20000;
+
+        if ($actualTransferableBalance > 0) {
 
             // Initiate transfer 
-            $transfer = $this->intraTransfer($fromAcountNumber, $this->moxfinTransaction->toAccount, $accountBalanceKobo);
+            $transfer = $this->intraTransfer($fromAcountNumber, $this->moxfinTransaction->toAccount, $actualTransferableBalance);
 
             if ($transfer['ResponseCode'] === "00") {
 
@@ -84,6 +87,12 @@ class IntraTransferToUniswitchAccountJob implements ShouldQueue
                 $this->moxfinTransaction->gateway_message = $message;
                 $this->moxfinTransaction->save();
             }
+        } else {
+
+            $this->moxfinTransaction->status = Status::FAILED;
+            $this->moxfinTransaction->gateway_message = $actualTransferableBalance . " is below transferable amount.";
+            $this->moxfinTransaction->save();
+
         }
     }
 
