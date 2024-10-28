@@ -11,6 +11,7 @@ class Status
     const PERSONAL = "Personal";
     const CORPORATE = "Corporate";
     const WEMA = "Wema";
+    const GLOBUS = "Globus";
     const VFD = "Vfd";
     const GTB = "Gtb";
     const MAIN = "Main";
@@ -20,6 +21,8 @@ class Status
     const INCOMPLETE = "Incomplete";
     const APPROVED = "Approved";
     const FAILED = "Failed";
+    const SUCCESS_IDENTITY_RESPONSE = "Valid Identity";
+    const ERROR_IDENTITY_RESPONSE = "Invalid Identity";
 
     const ACTIVE_INT = "1";
 
@@ -31,7 +34,7 @@ class Status
     ];
 
     public static array $channel = [
-        self::VFD, self::WEMA
+        self::VFD, self::WEMA, self::GLOBUS
     ];
 
     public static array $businessType = [
