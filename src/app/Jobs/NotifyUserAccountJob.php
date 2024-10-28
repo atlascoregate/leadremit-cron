@@ -18,23 +18,31 @@ class NotifyUserAccountJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     protected mixed $user_account_data;
+    protected string $response_message;
     protected mixed $generated_account_number;
-    protected string $validated_account_name;
+    protected mixed $validated_account_name;
     protected mixed $type;
     protected mixed $mode;
-    protected mixed $status;
+    protected string $status;
 
     /**
      * Create a new job instance.
      */
-    public function __construct(mixed $user_account_data, string $generated_account_number, string $validated_account_name)
+    public function __construct(
+        mixed $user_account_data, 
+        string $status, 
+        string $response_message, 
+        string $generated_account_number = null, 
+        string $validated_account_name = null
+    )
     {
         $this->user_account_data = $user_account_data;
+        $this->response_message = $response_message;
         $this->generated_account_number = $generated_account_number;
         $this->validated_account_name = $validated_account_name;
         $this->type = "generate";
         $this->mode = "virtualaccount";
-        $this->status = Status::SUCCESSFUL;
+        $this->status = $status;
     }
 
     /**
@@ -94,8 +102,10 @@ class NotifyUserAccountJob implements ShouldQueue
         return [
             "event" => $event,
             "data" => $data = [
+                "response_message" => $this->response_message,
                 "account_name" => $this->validated_account_name,
                 "account_number" => $this->generated_account_number,
+                "account_type" => ( $this->user_account_data->account_type == Status::CORPORATE ) ? Status::CORPORATE : Status::PERSONAL,
                 "bank" => $this->user_account_data->channel,
                 "bank_code" => $this->user_account_data->bank_code,
                 "customer_reference" => $this->user_account_data->customer_reference,
