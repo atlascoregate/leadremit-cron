@@ -27,7 +27,11 @@ class Kernel extends ConsoleKernel
         $schedule->command('job:completeonetimevalidity')->everyThirtyMinutes();
         $schedule->command('job:virtualaccountrefund')->everyFifteenMinutes();
         $schedule->command('app:query-pending-mozfin-cleanup')->hourly();
-        $schedule->command('command:query-mozfin-virtual-accounts')->everyTwoMinutes();
+
+        /**
+         * Uncomment to start manual transactions fetching on Mozfin
+         */
+        // $schedule->command('command:query-mozfin-virtual-accounts')->everyTwoMinutes();
     }
 
     /**
