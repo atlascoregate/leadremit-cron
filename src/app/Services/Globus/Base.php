@@ -3,7 +3,6 @@
 namespace App\Services\Globus;
 
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
 
 class Base
@@ -62,8 +61,6 @@ class Base
             $endpoint,
             $payload
         )->json();
-
-        Log::info($response);
 
         if ( isset($response["access_token"]) ) $this->accessToken = $response["access_token"];
         else $this->accessToken = null;
