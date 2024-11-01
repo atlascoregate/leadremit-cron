@@ -10,6 +10,9 @@ use Illuminate\Support\Carbon;
 use App\Jobs\NotifyUserAccountJob;
 use Illuminate\Support\Facades\Log;
 use App\Services\UserAccount\StoreService;
+use Illuminate\Contracts\Container\BindingResolutionException;
+use Psr\Container\NotFoundExceptionInterface;
+use Psr\Container\ContainerExceptionInterface;
 
 class GenerateAccountService extends Base
 {
@@ -308,7 +311,11 @@ class GenerateAccountService extends Base
     public function virtualAccountCreation(mixed $payload, mixed $userAccountTrail, string $validated_account_name): void
     {
         $path = ( $payload->account_type === Status::CORPORATE ) ? self::VIRTUAL_ACCOUNT_CORPORATE : self::VIRTUAL_ACCOUNT_PERSONAL;
-        $response = $this->makeProtectedPost($path, $this->constructPayload($payload, $validated_account_name));
+        if (config('app.env') !== "production") {
+           $response = $this->mockResponse($payload, $validated_account_name);
+        } else {
+            $response = $this->makeProtectedPost($path, $this->constructPayload($payload, $validated_account_name));
+        }
         Log::info($response); /** Test response on staging, it will be removed once test is done on staging */
         if($response && isset($response['responsecode']) && $response['responsecode'] === Enum::SUCCESS_CODE) {
 
@@ -390,5 +397,21 @@ class GenerateAccountService extends Base
         NotifyUserAccountJob::dispatch($payload, $status, $response_message, $generated_virtual_account, $validated_account_name)
             ->onConnection('webhook')
             ->onQueue('webhook'); /** Notify user account job */
+    }
+
+    /**
+     * Mock response
+     * 
+     * @param mixed $payload 
+     * @param string $validated_account_name 
+     * @return array<string, string|array<'virtualaccount', mixed>> 
+     */
+    public function mockResponse(mixed $payload, string $validated_account_name): array
+    {
+        $account_number = $this->constructPayload($payload, $validated_account_name);
+        $response["responsecode"] = Enum::SUCCESS_CODE;
+        $response["responsemessage"] = "Virtual account created successfully";
+        $response["result"]["virtualaccount"] = $account_number["VirtualAccountNumber"];
+        return $response;
     }
 }
