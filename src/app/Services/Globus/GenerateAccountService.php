@@ -10,9 +10,6 @@ use Illuminate\Support\Carbon;
 use App\Jobs\NotifyUserAccountJob;
 use Illuminate\Support\Facades\Log;
 use App\Services\UserAccount\StoreService;
-use Illuminate\Contracts\Container\BindingResolutionException;
-use Psr\Container\NotFoundExceptionInterface;
-use Psr\Container\ContainerExceptionInterface;
 
 class GenerateAccountService extends Base
 {
@@ -316,7 +313,6 @@ class GenerateAccountService extends Base
         } else {
             $response = $this->makeProtectedPost($path, $this->constructPayload($payload, $validated_account_name));
         }
-        Log::info($response); /** Test response on staging, it will be removed once test is done on staging */
         if($response && isset($response['responsecode']) && $response['responsecode'] === Enum::SUCCESS_CODE) {
 
             $this->updateUserAccountTrail($userAccountTrail, $response, $validated_account_name, Status::SUCCESSFUL); /** Update user account trail */
