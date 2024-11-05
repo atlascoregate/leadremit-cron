@@ -13,6 +13,7 @@ class Base
     protected string $authTokenBaseUrl;
     protected string $username;
     protected string $password;
+    protected string $scope;
     protected string $clientId;
     protected string $secretKey;
     protected string $accessToken;
@@ -28,6 +29,7 @@ class Base
         $this->authTokenBaseUrl = config('walletservice.globus_auth_token_base_url');
         $this->username = hash('sha256', Carbon::now()->format("Ymd").config('walletservice.globus_client_id'));
         $this->password = hash('sha256', config('walletservice.globus_client_id'));
+        $this->scope = config('walletservice.globus_scope');
         $this->clientId = config('walletservice.globus_client_id');
         $this->secretKey = config('walletservice.globus_secret_key');
 
@@ -50,7 +52,7 @@ class Base
             "password" => $this->password,
             "client_id" => $this->clientId,
             "client_secret" => $this->secretKey,
-            "scope" => "UNISWITCH",
+            "scope" => $this->scope,
         ];
         $endpoint = "{$this->authTokenBaseUrl}/AuthService/connect/token";
         $response = Http::withHeaders(
