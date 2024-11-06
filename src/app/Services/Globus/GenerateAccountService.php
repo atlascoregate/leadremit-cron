@@ -400,10 +400,11 @@ class GenerateAccountService extends Base
      * 
      * @param mixed $payload 
      * @param string $validated_account_name 
-     * @return array<string, string|array<'virtualaccount', mixed>> 
+     * @return array
      */
     public function mockResponse(mixed $payload, string $validated_account_name): array
     {
+        $response=[];
         $account_number = $this->constructPayload($payload, $validated_account_name);
         $response["responsecode"] = Enum::SUCCESS_CODE;
         $response["responsemessage"] = "Virtual account created successfully";
