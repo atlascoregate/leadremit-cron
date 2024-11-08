@@ -22,7 +22,7 @@ class GenerateAccountService extends Base
     const LEGALLY_SEPARATED = "LEGALLY SEPARATED";
     const LIVE_IN_RELATIONSHIP = "LIVE-IN RELATIONSHIP";
     const SYSTEM_DEFAULT_EXPIRES_AT = 30;
-    const VIRTUAL_ACCOUNT_PERSONAL = "TPPService_v2/api/v2/virtual-account";
+    const VIRTUAL_ACCOUNT_PERSONAL = "TPPService_v2/api/v2/virtual-account-lite";
     const VIRTUAL_ACCOUNT_CORPORATE = "TPPService_v2/api/v2/virtual-account-lite";
     const BANK_VERIFICATION_NUMBER_QUERY = "bvn/full?bvn=";
     const RC_NUMBER_QUERY = "cac/advance?rc=";
@@ -78,6 +78,8 @@ class GenerateAccountService extends Base
         $constructPayload["IsCardable"] = false;
         $constructPayload["Email"] = ( $virtualAccountServicePayload->email ) ? $virtualAccountServicePayload->email : config('walletservice.globus_default_email');
         $constructPayload["hasTransactionAmount"] = ( $virtualAccountServicePayload->validity_type === Status::ONETIME && $virtualAccountServicePayload->transaction_amount > 0 ) ? true : false;
+
+        Log::info($constructPayload); /** Test request on staging, it will be removed once test is done on staging */
 
         return $constructPayload;
 
@@ -143,6 +145,9 @@ class GenerateAccountService extends Base
             $bvnResponse = $this->validateBvn($data, $userAccountTrail);
             if ($bvnResponse["status"] === true) {
                 $this->virtualAccountCreation($data, $userAccountTrail, $bvnResponse["valid_account_name"]);
+            } else {
+                /** Notify customer for invalid identity submission */
+                $this->notification($data, Status::FAILED, $userAccountTrail->personal_provider_response);
             }
         }
 
@@ -153,7 +158,13 @@ class GenerateAccountService extends Base
                 $rcResponse = $this->validate_RC_NO($data, $userAccountTrail);
                 if($rcResponse["status"] === true) {
                     $this->virtualAccountCreation($data, $userAccountTrail, $rcResponse["valid_account_name"]);
+                } else {
+                    /** Notify customer for invalid identity submission */
+                    $this->notification($data, Status::FAILED, $userAccountTrail->corporate_provider_response);
                 }
+            } else {
+                /** Notify customer for invalid identity submission */
+                $this->notification($data, Status::FAILED, $userAccountTrail->personal_provider_response);
             }
         }
     }
@@ -297,16 +308,18 @@ class GenerateAccountService extends Base
     public function virtualAccountCreation(mixed $payload, mixed $userAccountTrail, string $validated_account_name): void
     {
         $path = ( $payload->account_type === Status::CORPORATE ) ? self::VIRTUAL_ACCOUNT_CORPORATE : self::VIRTUAL_ACCOUNT_PERSONAL;
-        $response = $this->makeProtectedPost($path, $this->constructPayload($payload, $validated_account_name));
-        Log::info($response);
+        if (config('app.env') !== "production") {
+           $response = $this->mockResponse($payload, $validated_account_name);
+        } else {
+            $response = $this->makeProtectedPost($path, $this->constructPayload($payload, $validated_account_name));
+        }
         if($response && isset($response['responsecode']) && $response['responsecode'] === Enum::SUCCESS_CODE) {
 
             $this->updateUserAccountTrail($userAccountTrail, $response, $validated_account_name, Status::SUCCESSFUL); /** Update user account trail */
             $this->createUserAccount($payload, $response, $validated_account_name); /** Create user account */
 
-            NotifyUserAccountJob::dispatch($payload, $response["result"]["virtualaccount"], $validated_account_name)
-            ->onConnection('webhook')
-            ->onQueue('webhook'); /** Notify user account job */
+           /** Notify customer */
+           $this->notification($payload, Status::SUCCESSFUL, $response["responsemessage"], $response["result"]["virtualaccount"], $validated_account_name);
 
         } else if ($response && isset($response['responsemessage'])) {
             $response["result"]["virtualaccount"] = null;
@@ -364,5 +377,38 @@ class GenerateAccountService extends Base
         $userAccountTrail->provider_message = $response["responsemessage"];
         $userAccountTrail->new_status = $status;
         $userAccountTrail->save();
+    }
+
+    /**
+     * Notification
+     * 
+     * @param mixed $payload 
+     * @param string $status 
+     * @param mixed|null $generated_virtual_account 
+     * @param string|null $validated_account_name 
+     * @return void 
+     */
+    public function notification(mixed $payload, string $status, string $response_message, mixed $generated_virtual_account = null, string $validated_account_name = null): void
+    {
+        NotifyUserAccountJob::dispatch($payload, $status, $response_message, $generated_virtual_account, $validated_account_name)
+            ->onConnection('webhook')
+            ->onQueue('webhook'); /** Notify user account job */
+    }
+
+    /**
+     * Mock response
+     * 
+     * @param mixed $payload 
+     * @param string $validated_account_name 
+     * @return array
+     */
+    public function mockResponse(mixed $payload, string $validated_account_name): array
+    {
+        $response=[];
+        $account_number = $this->constructPayload($payload, $validated_account_name);
+        $response["responsecode"] = Enum::SUCCESS_CODE;
+        $response["responsemessage"] = "Virtual account created successfully";
+        $response["result"]["virtualaccount"] = $account_number["VirtualAccountNumber"];
+        return $response;
     }
 }

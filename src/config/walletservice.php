@@ -6,6 +6,7 @@ return [
     'globus_auth_token_base_url' => env('GLOBUS_AUTH_TOKEN_BASE_URL'),
     'globus_username' => env('GLOBUS_USERNAME'),
     'globus_password' => env('GLOBUS_PASSWORD'),
+    'globus_scope' => env('GLOBUS_SCOPE'),
     'globus_client_id' => env('GLOBUS_CLIENT_ID'),
     'globus_secret_key' => env('GLOBUS_SECRET_KEY'),
     'globus_linked_partner_account_number' => env('GLOBUS_LINKED_PARTNER_ACCOUNT_NUMBER'),
