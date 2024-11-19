@@ -54,7 +54,7 @@ class Base
             "client_secret" => $this->secretKey,
             "scope" => $this->scope,
         ];
-        $endpoint = "{$this->authTokenBaseUrl}/AuthService/connect/token";
+        $endpoint = (config('app.env') === "production") ? $this->authTokenBaseUrl  : "{$this->authTokenBaseUrl}/AuthService/connect/token";
         $response = Http::withHeaders(
             [
                 'Content-Type' => 'application/x-www-form-urlencoded'
