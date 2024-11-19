@@ -308,11 +308,7 @@ class GenerateAccountService extends Base
     public function virtualAccountCreation(mixed $payload, mixed $userAccountTrail, string $validated_account_name): void
     {
         $path = ( $payload->account_type === Status::CORPORATE ) ? self::VIRTUAL_ACCOUNT_CORPORATE : self::VIRTUAL_ACCOUNT_PERSONAL;
-        if (config('app.env') !== "production") {
-           $response = $this->mockResponse($payload, $validated_account_name);
-        } else {
-            $response = $this->makeProtectedPost($path, $this->constructPayload($payload, $validated_account_name));
-        }
+        $response = ( config('app.env') !== "production" ) ? $this->mockResponse($payload, $validated_account_name) : $this->makeProtectedPost($path, $this->constructPayload($payload, $validated_account_name));
         if($response && isset($response['responsecode']) && $response['responsecode'] === Enum::SUCCESS_CODE) {
 
             $this->updateUserAccountTrail($userAccountTrail, $response, $validated_account_name, Status::SUCCESSFUL); /** Update user account trail */
