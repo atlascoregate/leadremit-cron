@@ -2,7 +2,6 @@
 
 namespace App\Jobs;
 
-use App\Enum\TransactionStatus;
 use App\Models\Transaction;
 use App\Models\WebhookEventLog;
 use App\Trait\ApiSecretTrait;
@@ -52,7 +51,7 @@ class NotifyCustomerJob implements ShouldQueue
                     // if ($attempts > 1) {
                     //     usleep($retryWait); // Delay before retrying
                     // }
-
+                    
                     $response = Http::withHeaders(
                         [
                             "Content-Type" => "application/json",
@@ -62,7 +61,7 @@ class NotifyCustomerJob implements ShouldQueue
                         $this->transaction->user->webhook_url,
                         $data
                     );
-
+                    
                     Log::info('Webhook Response', [
                         'url' => $this->transaction->user->webhook_url,
                         'status' => $response->status(),
@@ -101,33 +100,27 @@ class NotifyCustomerJob implements ShouldQueue
      */
     private function constructWebhookPayload(string $event): array
     {
-        $data = [
-            "customer_reference" => $this->transaction->customer_reference,
-            "transaction_reference" => $this->transaction->reference,
-            "processorReference" => $this->transaction->provider_reference,
-            "amount" => $this->transaction->amount,
-            "charge" => $this->transaction->charge,
-            "netAmount" => $this->transaction->net_amount,
-            "expectedAmount" => $this->transaction->expected_amount ?? $this->transaction->amount,
-            "channel" => $this->transaction->payment_type,
-            "sender" => json_decode($this->transaction->sender, true),
-            "recipient" => $this->transaction->virtual_account_number,
-            "account_reference" => $this->transaction->virtual_account_reference,
-            "status" => $this->transaction->status,
-            "createdAt" => $this->transaction->created_at,
-            "updatedAt" => $this->transaction->updated_at,
-            "meta" => json_decode($this->transaction->meta),
-            "customerMeta" => $this->transaction->singlecharge ? $this->transaction->singlecharge->meta : [],
-            "subaccount" => $this->transaction->website_id ? $this->getSubaccountExpectedSettlement() : []
-        ];
-
-        if ($this->transaction->status == TransactionStatus::FAILED || $this->transaction->status == TransactionStatus::ABANDONED) {
-            $data['failure_reason'] = $this->transaction->reason;
-        }
-
         return [
             "event" => $event,
-            "data" => $data,
+            "data" => $data = [
+                "customer_reference" => $this->transaction->customer_reference,
+                "transaction_reference" => $this->transaction->reference,
+                "processorReference" => $this->transaction->provider_reference,
+                "amount" => $this->transaction->amount,
+                "charge" => $this->transaction->charge,
+                "netAmount" => $this->transaction->net_amount,
+                "expectedAmount" => $this->transaction->expected_amount ?? $this->transaction->amount,
+                "channel" => $this->transaction->payment_type,
+                "sender" => json_decode($this->transaction->sender, true),
+                "recipient" => $this->transaction->virtual_account_number,
+                "account_reference" => $this->transaction->virtual_account_reference,
+                "status" => $this->transaction->status,
+                "createdAt" => $this->transaction->created_at,
+                "updatedAt" => $this->transaction->updated_at,
+                "meta" => $this->transaction->meta,
+                "customerMeta" => $this->transaction->singlecharge ? $this->transaction->singlecharge->meta : [],
+                "subaccount" => $this->transaction->website_id ? $this->getSubaccountExpectedSettlement() : []
+            ],
             "hash" => base64_encode(
                 hash_hmac(
                     "sha256",
