@@ -117,7 +117,7 @@ class VirtualAccountNotificationJob implements ShouldQueue
                 "response_message"   => $this->message,
                 "account_name"       => $this->userAccount?->account_name,
                 "account_number"     => $this->userAccount?->account_number,
-                "account_type"       => $this->userAccount?->bank_code,
+                "account_type"       => $this->userAccount?->account_type,
                 "bank"               => $this->userAccount?->bank,
                 "bank_code"          => $this->userAccount?->bank_code,
                 "customer_reference" => $this->userAccount?->customer_reference,
