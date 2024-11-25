@@ -39,8 +39,7 @@ class VirtualAccountJob implements ShouldQueue
                 default => "Unknown"
             };
         } catch (\Throwable $th) {
-            Log::error($th->getMessage());
-            throw $th;
+            report($th);
         }
     }
 }
