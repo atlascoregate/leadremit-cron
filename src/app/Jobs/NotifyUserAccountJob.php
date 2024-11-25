@@ -29,13 +29,12 @@ class NotifyUserAccountJob implements ShouldQueue
      * Create a new job instance.
      */
     public function __construct(
-        mixed $user_account_data, 
-        string $status, 
-        string $response_message, 
-        string $generated_account_number = null, 
+        mixed $user_account_data,
+        string $status,
+        string $response_message,
+        string $generated_account_number = null,
         string $validated_account_name = null
-    )
-    {
+    ) {
         $this->user_account_data = $user_account_data;
         $this->response_message = $response_message;
         $this->generated_account_number = $generated_account_number;
@@ -50,13 +49,14 @@ class NotifyUserAccountJob implements ShouldQueue
      */
     public function handle(): void
     {
+
         if ($this->user_account_data->user->enable_webhook) {
             $attempts = 1;
             $retries = config('walletservice.webhook_retry_attempt') ?? 0;
             $retryWait = config('walletservice.webhook_retry_wait') ?? 50;
 
 
-            $event = Str::lower($this->type).".".Str::lower($this->mode).".".Str::lower($this->status);
+            $event = Str::lower($this->type) . "." . Str::lower($this->mode) . "." . Str::lower($this->status);
             $data = $this->constructWebhookPayload($event);
             do {
                 $response = Http::withHeaders(
@@ -65,7 +65,7 @@ class NotifyUserAccountJob implements ShouldQueue
                         "x-api-key" => base64_encode("{$this->user_account_data->user->public_key};{$this->user_account_data->user->secret_key}")
                     ]
                 )->post(
-                    $this->user_account_data->user->webhook_url,
+                    trim($this->user_account_data->user->webhook_url),
                     $data
                 );
 
@@ -105,8 +105,8 @@ class NotifyUserAccountJob implements ShouldQueue
                 "response_message" => $this->response_message,
                 "account_name" => $this->validated_account_name,
                 "account_number" => $this->generated_account_number,
-                "account_type" => ( $this->user_account_data->account_type == Status::CORPORATE ) ? Status::CORPORATE : Status::PERSONAL,
-                "bank" => $this->user_account_data->channel,
+                "account_type" => ($this->user_account_data->account_type == Status::CORPORATE) ? Status::CORPORATE : Status::PERSONAL,
+                "bank" => $this->user_account_data->provider,
                 "bank_code" => $this->user_account_data->bank_code,
                 "customer_reference" => $this->user_account_data->customer_reference,
                 "reference" => $this->user_account_data->reference,
