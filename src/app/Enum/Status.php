@@ -11,6 +11,7 @@ class Status
     const PERSONAL = "Personal";
     const CORPORATE = "Corporate";
     const WEMA = "Wema";
+    const MOZFIN = "Mozfin";
     const GLOBUS = "Globus";
     const VFD = "Vfd";
     const GTB = "Gtb";
