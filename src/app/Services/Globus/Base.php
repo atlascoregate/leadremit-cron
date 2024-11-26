@@ -3,6 +3,7 @@
 namespace App\Services\Globus;
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
 
 class Base
@@ -80,6 +81,7 @@ class Base
     protected function makeProtectedPost(string $path, mixed $data): mixed
     {
         $this->authToken();
+        Log::warning($this->accessToken);
         $endpoint = "{$this->baseUrl}/$path";
         $response = Http::withHeaders(
             [

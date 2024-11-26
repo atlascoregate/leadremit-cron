@@ -141,8 +141,10 @@ class GenerateAccountService extends Base
     {
         $userAccountTrail = $this->userAccountTrail($data);
         if($data->account_type === Status::PERSONAL) {
+            Log::warning("I got in here to validate BVN persoanl");
             /** Validate BVN */
             $bvnResponse = $this->validateBvn($data, $userAccountTrail);
+            Log::warning($bvnResponse);
             if ($bvnResponse["status"] === true) {
                 $this->virtualAccountCreation($data, $userAccountTrail, $bvnResponse["valid_account_name"]);
             } else {
@@ -152,10 +154,13 @@ class GenerateAccountService extends Base
         }
 
         if($data->account_type === Status::CORPORATE) {
+            Log::warning("I got in here to validate BVN Corporate");
             /** Validate BVN and RC NUMBER */
             $bvnResponse = $this->validateBvn($data, $userAccountTrail);
+            Log::warning($bvnResponse);
             if ($bvnResponse["status"] === true) {
                 $rcResponse = $this->validate_RC_NO($data, $userAccountTrail);
+                Log::warning($rcResponse);
                 if($rcResponse["status"] === true) {
                     $this->virtualAccountCreation($data, $userAccountTrail, $rcResponse["valid_account_name"]);
                 } else {
@@ -307,6 +312,7 @@ class GenerateAccountService extends Base
      */
     public function virtualAccountCreation(mixed $payload, mixed $userAccountTrail, string $validated_account_name): void
     {
+        Log::warning("I got in here to process creation of virtual account");
         $path = ( $payload->account_type === Status::CORPORATE ) ? self::VIRTUAL_ACCOUNT_CORPORATE : self::VIRTUAL_ACCOUNT_PERSONAL;
         $response = ( config('app.env') !== "production" ) ? $this->mockResponse($payload, $validated_account_name) : $this->makeProtectedPost($path, $this->constructPayload($payload, $validated_account_name));
         Log::warning($payload);
