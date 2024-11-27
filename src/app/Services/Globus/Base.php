@@ -81,8 +81,8 @@ class Base
     protected function makeProtectedPost(string $path, mixed $data): mixed
     {
         $this->authToken();
-        Log::warning($this->accessToken);
         $endpoint = "{$this->baseUrl}/$path";
+        Log::warning($endpoint);
         $response = Http::withHeaders(
             [
                 'Authorization' => "Bearer {$this->accessToken}",
