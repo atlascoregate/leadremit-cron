@@ -315,9 +315,9 @@ class GenerateAccountService extends Base
         Log::warning("I got in here to process creation of virtual account");
         $path = ( $payload->account_type === Status::CORPORATE ) ? self::VIRTUAL_ACCOUNT_CORPORATE : self::VIRTUAL_ACCOUNT_PERSONAL;
         $response = ( config('app.env') !== "production" ) ? $this->mockResponse($payload, $validated_account_name) : $this->makeProtectedPost($path, $this->constructPayload($payload, $validated_account_name));
-        Log::warning($payload);
         Log::warning($response);
         if($response && isset($response['responsecode']) && $response['responsecode'] === Enum::SUCCESS_CODE) {
+            Log::warning("I got in here for success");
 
             $this->updateUserAccountTrail($userAccountTrail, $response, $validated_account_name, Status::SUCCESSFUL); /** Update user account trail */
             $this->createUserAccount($payload, $response, $validated_account_name); /** Create user account */

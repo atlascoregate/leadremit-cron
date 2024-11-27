@@ -93,6 +93,7 @@ class Base
             $endpoint,
             $data
         )->json();
+        Log::warning("RESPONSE", $response);
    
         return $response ?? [];
     }
