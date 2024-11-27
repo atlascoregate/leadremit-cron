@@ -22,8 +22,8 @@ class GenerateAccountService extends Base
     const LEGALLY_SEPARATED = "LEGALLY SEPARATED";
     const LIVE_IN_RELATIONSHIP = "LIVE-IN RELATIONSHIP";
     const SYSTEM_DEFAULT_EXPIRES_AT = 30;
-    const VIRTUAL_ACCOUNT_PERSONAL = "TPPService_v2/api/v2/virtual-account-lite";
-    const VIRTUAL_ACCOUNT_CORPORATE = "TPPService_v2/api/v2/virtual-account-lite";
+    const VIRTUAL_ACCOUNT_PERSONAL = "api/v2/virtual-account-lite";
+    const VIRTUAL_ACCOUNT_CORPORATE = "api/v2/virtual-account-lite";
     const BANK_VERIFICATION_NUMBER_QUERY = "bvn/full?bvn=";
     const RC_NUMBER_QUERY = "cac/advance?rc=";
     const BUSINESS_NAME = "bn";
