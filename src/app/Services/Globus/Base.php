@@ -3,7 +3,6 @@
 namespace App\Services\Globus;
 
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
 
 class Base
@@ -82,7 +81,6 @@ class Base
     {
         $this->authToken();
         $endpoint = "{$this->baseUrl}/$path";
-        Log::warning($endpoint);
         $response = Http::withHeaders(
             [
                 'Authorization' => "Bearer {$this->accessToken}",
@@ -93,7 +91,6 @@ class Base
             $endpoint,
             $data
         )->json();
-        Log::warning("RESPONSE", $response);
    
         return $response ?? [];
     }
