@@ -102,15 +102,15 @@ class NotifyUserAccountJob implements ShouldQueue
         return [
             "event" => $event,
             "data" => $data = [
+                "status" => $this->status,
                 "response_message" => $this->response_message,
                 "account_name" => $this->validated_account_name,
                 "account_number" => $this->generated_account_number,
                 "account_type" => ($this->user_account_data->account_type == Status::CORPORATE) ? Status::CORPORATE : Status::PERSONAL,
-                "bank" => $this->user_account_data->provider,
+                "bank" => $this->user_account_data->channel,
                 "bank_code" => $this->user_account_data->bank_code,
                 "customer_reference" => $this->user_account_data->customer_reference,
                 "reference" => $this->user_account_data->reference,
-                "status" => $this->status,
                 "createdAt" => now(),
                 "updatedAt" => now()
             ],

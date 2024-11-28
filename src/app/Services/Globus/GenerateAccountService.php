@@ -8,7 +8,6 @@ use App\Enum\RequestChannel;
 use App\Services\Globus\Enum;
 use Illuminate\Support\Carbon;
 use App\Jobs\NotifyUserAccountJob;
-use Illuminate\Support\Facades\Log;
 use App\Services\UserAccount\StoreService;
 
 class GenerateAccountService extends Base
@@ -22,8 +21,8 @@ class GenerateAccountService extends Base
     const LEGALLY_SEPARATED = "LEGALLY SEPARATED";
     const LIVE_IN_RELATIONSHIP = "LIVE-IN RELATIONSHIP";
     const SYSTEM_DEFAULT_EXPIRES_AT = 30;
-    const VIRTUAL_ACCOUNT_PERSONAL = "TPPService_v2/api/v2/virtual-account-lite";
-    const VIRTUAL_ACCOUNT_CORPORATE = "TPPService_v2/api/v2/virtual-account-lite";
+    const VIRTUAL_ACCOUNT_PERSONAL = "api/v2/virtual-account-lite";
+    const VIRTUAL_ACCOUNT_CORPORATE = "api/v2/virtual-account-lite";
     const BANK_VERIFICATION_NUMBER_QUERY = "bvn/full?bvn=";
     const RC_NUMBER_QUERY = "cac/advance?rc=";
     const BUSINESS_NAME = "bn";
@@ -78,8 +77,6 @@ class GenerateAccountService extends Base
         $constructPayload["IsCardable"] = false;
         $constructPayload["Email"] = ( $virtualAccountServicePayload->email ) ? $virtualAccountServicePayload->email : config('walletservice.globus_default_email');
         $constructPayload["hasTransactionAmount"] = ( $virtualAccountServicePayload->validity_type === Status::ONETIME && $virtualAccountServicePayload->transaction_amount > 0 ) ? true : false;
-
-        Log::info($constructPayload); /** Test request on staging, it will be removed once test is done on staging */
 
         return $constructPayload;
 
@@ -309,8 +306,6 @@ class GenerateAccountService extends Base
     {
         $path = ( $payload->account_type === Status::CORPORATE ) ? self::VIRTUAL_ACCOUNT_CORPORATE : self::VIRTUAL_ACCOUNT_PERSONAL;
         $response = ( config('app.env') !== "production" ) ? $this->mockResponse($payload, $validated_account_name) : $this->makeProtectedPost($path, $this->constructPayload($payload, $validated_account_name));
-        Log::warning($payload);
-        Log::warning($response);
         if($response && isset($response['responsecode']) && $response['responsecode'] === Enum::SUCCESS_CODE) {
 
             $this->updateUserAccountTrail($userAccountTrail, $response, $validated_account_name, Status::SUCCESSFUL); /** Update user account trail */
