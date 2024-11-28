@@ -49,6 +49,7 @@ class NotifyUserAccountJob implements ShouldQueue
      */
     public function handle(): void
     {
+        Log::warning("I got here for webhook stage 1");
 
         if ($this->user_account_data->user->enable_webhook) {
             $attempts = 1;
@@ -58,6 +59,7 @@ class NotifyUserAccountJob implements ShouldQueue
 
             $event = Str::lower($this->type) . "." . Str::lower($this->mode) . "." . Str::lower($this->status);
             $data = $this->constructWebhookPayload($event);
+            Log::warning("I got here for webhook stage 2");
             do {
                 $response = Http::withHeaders(
                     [
@@ -65,7 +67,7 @@ class NotifyUserAccountJob implements ShouldQueue
                         "x-api-key" => base64_encode("{$this->user_account_data->user->public_key};{$this->user_account_data->user->secret_key}")
                     ]
                 )->post(
-                    trim($this->user_account_data->user->webhook_url),
+                    $this->user_account_data->user->webhook_url,
                     $data
                 );
 
