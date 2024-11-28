@@ -30,4 +30,5 @@ return [
     //retry
     'webhook_retry_attempt' => env('WEBHOOK_RETRY_ATTEMPT'),
     'webhook_retry_wait' => env('WEBHOOK_RETRY_WAIT'),
+    'mozfin_uniswitch_webhook_url' => env('MOZFIN_UNISWITCH_WEBHOOK_URL')
 ];
