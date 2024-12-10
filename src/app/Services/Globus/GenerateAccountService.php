@@ -347,6 +347,7 @@ class GenerateAccountService extends Base
                     "status" => Status::ACTIVE,
                     "account_type" => $payload->account_type,
                     "is_parent" => $payload->is_parent,
+                    "customer_reference" => $payload->customer_reference,
                     "meta" => $payload,
                     "request_channel" => RequestChannel::API
                 ]

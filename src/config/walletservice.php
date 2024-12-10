@@ -20,6 +20,11 @@ return [
     'globus_default_email' => env('GLOBUS_DEFAULT_EMAIL'),
     'globus_default_mobile' => env('GLOBUS_DEFAULT_MOBILE'),  
     'globus_default_dob' => env('GLOBUS_DEFAULT_DOB'),
+
+    /** Fidelity */
+    'fidelity_base_url' => env('FIDELITY_BASE_URL'),
+    'fidelity_api_key' => env('FIDELITY_API_KEY'),
+    'fidelity_secret_key' => env('FIDELITY_SECRET_KEY'),
     
     /** Dojah */
     'dojah_base_url' => env('DOJAH_BASE_URL'),
