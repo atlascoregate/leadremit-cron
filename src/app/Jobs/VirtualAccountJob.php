@@ -3,14 +3,14 @@
 namespace App\Jobs;
 
 use App\Enum\Status;
-use App\Services\GenerateMozfinAccountService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use App\Services\GenerateMozfinAccountService;
 use App\Services\Globus\GenerateAccountService;
-use Illuminate\Support\Facades\Log;
+use App\Services\Fidelity\GenerateFidelityAccountService;
 
 class VirtualAccountJob implements ShouldQueue
 {
@@ -36,6 +36,7 @@ class VirtualAccountJob implements ShouldQueue
             match ($this->data->channel) {
                 Status::GLOBUS => (new GenerateAccountService())->initiateVirtualAccount($this->data),
                 Status::MOZFIN => (new GenerateMozfinAccountService($this->data))->run(),
+                Status::FIDELITY => (new GenerateFidelityAccountService())->initiateVirtualAccount($this->data),
                 default => "Unknown"
             };
         } catch (\Throwable $th) {

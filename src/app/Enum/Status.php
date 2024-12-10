@@ -13,6 +13,7 @@ class Status
     const WEMA = "Wema";
     const MOZFIN = "Mozfin";
     const GLOBUS = "Globus";
+    const FIDELITY = "Fidelity";
     const VFD = "Vfd";
     const GTB = "Gtb";
     const MAIN = "Main";
@@ -35,7 +36,7 @@ class Status
     ];
 
     public static array $channel = [
-        self::VFD, self::WEMA, self::GLOBUS
+        self::VFD, self::WEMA, self::GLOBUS, self::FIDELITY
     ];
 
     public static array $businessType = [
