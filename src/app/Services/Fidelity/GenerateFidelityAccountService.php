@@ -6,7 +6,6 @@ use App\Enum\Status;
 use App\Enum\CompanyTypes;
 use App\Utilities\Utility;
 use App\Enum\RequestChannel;
-use Illuminate\Support\Carbon;
 use App\Jobs\NotifyUserAccountJob;
 use App\Services\UserAccount\StoreService;
 
@@ -273,7 +272,8 @@ class GenerateFidelityAccountService extends Base
      */
     public function virtualAccountCreation(mixed $payload, mixed $userAccountTrail, string $validated_account_name): void
     {
-        $response = ( config('app.env') !== "production" ) ? $this->mockResponse() : $this->makeProtectedPost($this->constructPayload($payload, $validated_account_name));
+        // $response = ( config('app.env') !== "production" ) ? $this->mockResponse() : $this->makeProtectedPost($this->constructPayload($payload, $validated_account_name));
+        $response = $this->makeProtectedPost($this->constructPayload($payload, $validated_account_name));
         if($response && isset($response['status']) && strtolower($response['status']) === strtolower(Status::SUCCESSFUL) && $response["data"]["provider_response_code"] === self::PROVIDER_RESPONSE_CODE) {
 
             $this->updateUserAccountTrail($userAccountTrail, $response, $validated_account_name, Status::SUCCESSFUL); /** Update user account trail */
