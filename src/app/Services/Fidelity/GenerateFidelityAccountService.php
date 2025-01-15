@@ -44,7 +44,7 @@ class GenerateFidelityAccountService extends Base
                 "transaction_ref_parent" => null,
                 "amount" => 0,
                 "customer" => [
-                    "customer_ref" => "",
+                    "customer_ref" => Utility::generateSessionId(),
                     "firstname" => $virtualAccountServicePayload->first_name,
                     "surname" => $virtualAccountServicePayload->last_name,
                     "email" => ( $virtualAccountServicePayload->email ) ? $virtualAccountServicePayload->email : config('walletservice.globus_default_email'),
