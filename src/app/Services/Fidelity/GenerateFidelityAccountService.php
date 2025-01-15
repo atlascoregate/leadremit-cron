@@ -38,7 +38,7 @@ class GenerateFidelityAccountService extends Base
 
             ],
             "transaction" => [
-                "mock_mode" => (config('app.env') === "production") ? "Live" : "Live",
+                "mock_mode" => (config('app.env') === "production") ? "Live" : "inspect",
                 "transaction_ref" => Utility::generateTransactionReference(),
                 "transaction_desc" => "Transaction initiated",
                 "transaction_ref_parent" => null,
