@@ -10,6 +10,7 @@ class Channel
     const PAYSTACK = 'paystack';
     const CORAL_PAY = 'coral_pay';
     const PAYOUT_SERVICE = 'payout_service';
+    const SUDO = 'Sudo';
 
 
     static $chanels = [

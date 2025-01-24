@@ -31,6 +31,7 @@ return [
     'dojah_secret_key' => env('DOJAH_SECRET_KEY'),
     'dojah_app_id' => env('DOJAH_APP_ID'),
     'dojah_test_bvn' => env('DOJAH_TEST_BVN'),
+    'dojah_test_nin' => env('DOJAH_TEST_NIN'),
 
     //retry
     'webhook_retry_attempt' => env('WEBHOOK_RETRY_ATTEMPT'),
