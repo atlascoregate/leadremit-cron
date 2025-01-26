@@ -2,7 +2,6 @@
 
 namespace App\Services\Cards\Sudo;
 
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
 
 class Base
@@ -13,7 +12,6 @@ class Base
     const NATIONAL_IDENTIFICATION_NUMBER_QUERY = "nin/advance?nin=";
     const IDENTIFICATION_PRODUCT_NAME = "kyc";
     const CREATE_CUSTOMER_PATH = "customers";
-    const NAMES_DO_NOT_MATCH = "Kindly contact your bank on your BVN and NIN name match";
     const NAMES_THRESHOLD = 70;
     
     protected mixed $data;
@@ -31,10 +29,10 @@ class Base
     protected string $apiKey;
 
     public function __construct(
-        $data = null, 
-        $transaction = null, 
-        $user = null, 
-        $response = null
+        mixed $data = null, 
+        mixed $transaction = null, 
+        mixed $user = null, 
+        mixed $response = null
     )
     {
         $this->data = $data;
@@ -70,8 +68,6 @@ class Base
             $endpoint,
             $data
         )->json();
-
-        Log::info($response);
    
         return $response ?? [];
     }

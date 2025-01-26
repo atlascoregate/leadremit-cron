@@ -80,7 +80,7 @@ class SudoService extends Base
         return $transaction;
     }
 
-     /**
+    /**
      * Store Customer
      * 
      * @return mixed 
@@ -230,8 +230,8 @@ class SudoService extends Base
     private function _initiateCustomerCreation(mixed $flat_card_data, mixed $bvnResponse, mixed $bvnMeta): void
     {
         $payload = [
-            "type" => "individual",
-            "name" => $bvnResponse[0]." ".$bvnResponse[1],
+            "type" => strtolower($flat_card_data->account_type),
+            "name" => ucfirst(strtolower($bvnResponse[0]))." ".ucfirst(strtolower($bvnResponse[1])),
             "status" => "active",
             "individual" => [
                 "firstName" => $bvnResponse[0],
@@ -250,7 +250,7 @@ class SudoService extends Base
         $response = $this->makeProtectedPost(self::CREATE_CUSTOMER_PATH, $payload);
         if(isset($response["data"]) && $response["statusCode"] === self::SUCCESS_STATUS_CODE) {
             /** Update database */
-            $updated_flat_card_data = $this->updateCustomer($flat_card_data, $response);
+            $updated_flat_card_data = $this->updateCustomer($flat_card_data, $payload, $response);
             /** Notify customer for invalid identity submission */
             $this->successNotification($updated_flat_card_data, $response);
         }
@@ -261,13 +261,15 @@ class SudoService extends Base
      * Update Customer Status
      * 
      * @param mixed $flat_card_data 
+     * @param mixed $payload 
      * @param mixed $response
      * @return mixed 
      */
-    private function updateCustomer(mixed $flat_card_data, $response): mixed
+    private function updateCustomer(mixed $flat_card_data, mixed $payload, mixed $response): mixed
     {
         $flat_card_data->status = Status::ACTIVE;
         $flat_card_data->reference = $response["data"]["_id"];
+        $flat_card_data->meta = json_encode($payload);
         $flat_card_data->save();
         return $flat_card_data;
     }

@@ -100,33 +100,33 @@ class NotifyCustomerMockCardCreationJob implements ShouldQueue
             "event" => $event,
             "data" => $data = [
                 "message" => $this->message,
-                "type" => $this->card_data->type,
-                "name" => $this->card_data->name,
+                "type" => $this->card_data["type"],
+                "name" => $this->card_data["name"],
                 "status" => $this->status,
                 "individual" => [
-                    "firstName" => $this->card_data->individual["firstName"],
-                    "lastName" => $this->card_data->individual["lastName"]
+                    "firstName" => $this->card_data["individual"]["firstName"],
+                    "lastName" => $this->card_data["individual"]["lastName"]
                 ],
                 "billingAddress" => [
-                    "line1" => $this->card_data->billingAddress["line1"],
-                    "line2" => $this->card_data->billingAddress["line2"],
-                    "city" => $this->card_data->billingAddress["city"],
-                    "state" => $this->card_data->billingAddress["state"],
-                    "country" => $this->card_data->billingAddress["country"],
-                    "postalCode" => $this->card_data->billingAddress["postalCode"]
+                    "line1" => $this->card_data["billingAddress"]["line1"],
+                    "line2" => $this->card_data["billingAddress"]["line2"],
+                    "city" => $this->card_data["billingAddress"]["city"],
+                    "state" => $this->card_data["billingAddress"]["state"],
+                    "country" => $this->card_data["billingAddress"]["country"],
+                    "postalCode" => $this->card_data["billingAddress"]["postalCode"]
                 ],
                 "card" => [
-                    "brand" => $this->card_data->card["brand"],
-                    "number" => $this->card_data->card["number"],
-                    "expiryMonth" => $this->card_data->card["expiryMonth"],
-                    "expiryYear" => $this->card_data->card["expiryYear"],
-                    "cvv2" => $this->card_data->card["cvv2"],
-                    "defaultPin" => $this->card_data->card["defaultPin"]
+                    "brand" => $this->card_data["card"]["brand"],
+                    "number" => $this->card_data["card"]["number"],
+                    "expiryMonth" => $this->card_data["card"]["expiryMonth"],
+                    "expiryYear" => $this->card_data["card"]["expiryYear"],
+                    "cvv2" => $this->card_data["card"]["cvv2"],
+                    "defaultPin" => $this->card_data["card"]["defaultPin"]
                 ],
-                "customerReference" => $this->card_data->customerReference,
-                "providerStatus" => $this->card_data->status,
-                "createdAt" => $this->card_data->createdAt,
-                "updatedAt" => $this->card_data->updatedAt,
+                "customerReference" => $this->card_data["customerReference"],
+                "providerStatus" => $this->card_data["status"],
+                "createdAt" => $this->card_data["createdAt"],
+                "updatedAt" => $this->card_data["updatedAt"]
             ],
             "hash" => base64_encode(hash_hmac("sha256", json_encode($data), $this->user->secret_key, true))
         ];

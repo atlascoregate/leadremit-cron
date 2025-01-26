@@ -2,7 +2,6 @@
 
 namespace App\Jobs;
 
-use App\Models\User;
 use Illuminate\Support\Str;
 use Illuminate\Bus\Queueable;
 use App\Models\WebhookEventLog;
@@ -98,6 +97,7 @@ class NotifyCustomerCardCreationJob implements ShouldQueue
     {
         $constructWebhookPayload = [];
         $constructWebhookPayload["event"] = $event;
+        $constructWebhookPayload["environment"] = ( config('app.env') === "production" ) ? "Live" : "Sandbox";
         $constructWebhookPayload["data"]["message"] = $this->message;
         $constructWebhookPayload["data"]["type"] = $this->response['data']['type'] ?? null;
         $constructWebhookPayload["data"]["name"] = $this->response['data']['name'] ?? null;
