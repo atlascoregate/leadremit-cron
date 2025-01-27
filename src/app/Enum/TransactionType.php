@@ -16,6 +16,7 @@ class TransactionType
     const QR = "QR";
     const CARD_PROCESSING_POS = "Card Processing POS";
     const CARD_PROCESSING_WEB = "Card Processing WEB";
+    const CARD_WALLET_TRANSACTION = "Card Wallet Transaction";
     const WALLET_TO_WALLET = "Wallet to Wallet";
     const DEBIT = 'debit';
     const CREDIT = 'credit';
