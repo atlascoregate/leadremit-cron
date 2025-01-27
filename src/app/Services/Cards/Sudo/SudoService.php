@@ -143,7 +143,7 @@ class SudoService extends Base
     /**
      * Validate NIN
      * 
-     * @param PlasticManagement $slim_case_data 
+     * @param PlasticManagement $flat_card_data 
      * @return array
      */
     public function validateNIN(PlasticManagement $flat_card_data): array
@@ -192,7 +192,7 @@ class SudoService extends Base
     }
 
     /**
-     * Calculate Name Match Percentage
+     * Calculate Names Match Percentage
      * 
      * @param mixed $bvnNames 
      * @param mixed $ninNames 
@@ -251,7 +251,7 @@ class SudoService extends Base
         if(isset($response["data"]) && $response["statusCode"] === self::SUCCESS_STATUS_CODE) {
             /** Update database */
             $updated_flat_card_data = $this->updateCustomer($flat_card_data, $payload, $response);
-            /** Notify customer for invalid identity submission */
+            /** Notify customer */
             $this->successNotification($updated_flat_card_data, $response);
         }
         return;

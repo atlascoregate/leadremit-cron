@@ -98,6 +98,7 @@ class NotifyCustomerMockCardCreationJob implements ShouldQueue
     {
         return [
             "event" => $event,
+            "environment" => "Sandbox",
             "data" => $data = [
                 "message" => $this->message,
                 "type" => $this->card_data["type"],
@@ -120,6 +121,7 @@ class NotifyCustomerMockCardCreationJob implements ShouldQueue
                     "number" => $this->card_data["card"]["number"],
                     "expiryMonth" => $this->card_data["card"]["expiryMonth"],
                     "expiryYear" => $this->card_data["card"]["expiryYear"],
+                    "expiryDate" => $this->card_data["card"]["expiryDate"],
                     "cvv2" => $this->card_data["card"]["cvv2"],
                     "defaultPin" => $this->card_data["card"]["defaultPin"]
                 ],
