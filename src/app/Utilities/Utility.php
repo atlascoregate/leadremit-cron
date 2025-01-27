@@ -2,6 +2,8 @@
 
 namespace App\Utilities;
 
+use Illuminate\Support\Carbon;
+
 class Utility
 {
     public const ACTIVATION_CODE_DIGIT = 8;
@@ -120,5 +122,13 @@ class Utility
             }
         }
         return $data;
+    }
+
+    /**
+     * @return string
+     */
+    public static function generateSessionId(): string
+    {
+        return Carbon::now()->format("ymdHms").self::generateRandomNumbers(12);
     }
 }
