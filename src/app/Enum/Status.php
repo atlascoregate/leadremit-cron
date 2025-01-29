@@ -14,6 +14,7 @@ class Status
     const MOZFIN = "Mozfin";
     const GLOBUS = "Globus";
     const FIDELITY = "Fidelity";
+    const PARALLEX = "Parallex";
     const SUDO = "Sudo";
     const VFD = "Vfd";
     const GTB = "Gtb";
