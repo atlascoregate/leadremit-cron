@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Http;
 
 class Base
 {
-    const CHANNEL = "Fidelity";
+    const CHANNEL = "Parallex";
     const PROVIDER_RESPONSE_CODE = "00";
     const IDENTIFICATION_PRODUCT_NAME = "kyc";
     protected string $baseUrl;
