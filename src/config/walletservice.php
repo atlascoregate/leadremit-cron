@@ -36,5 +36,11 @@ return [
     //retry
     'webhook_retry_attempt' => env('WEBHOOK_RETRY_ATTEMPT'),
     'webhook_retry_wait' => env('WEBHOOK_RETRY_WAIT'),
-    'mozfin_uniswitch_webhook_url' => env('MOZFIN_UNISWITCH_WEBHOOK_URL')
+    'mozfin_uniswitch_webhook_url' => env('MOZFIN_UNISWITCH_WEBHOOK_URL'),
+
+    'parallex_base_url' => env('PARALLEX_BASE_URL'),
+    'parallex_username' => env('PARALLEX_USERNAME'),
+    'parallex_password' => env('PARALLEX_PASSWORD'),
+    'parallex_merchant_id' => env('PARALLEX_MERCHANT_ID')
+
 ];
