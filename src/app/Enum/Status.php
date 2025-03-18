@@ -33,6 +33,8 @@ class Status
     const ONETIME = "Onetime";
     const PERMANENT = "Permanent";
 
+    const PENGING_ACTIVATION = 'Pending Activation';
+
     public static array $accountType = [
         self::PERSONAL, self::CORPORATE
     ];
