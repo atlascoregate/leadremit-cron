@@ -22,7 +22,9 @@ class MandateService
             $mandates = Mandate::where('status', Status::PENGING_ACTIVATION)->get();
             foreach ($mandates as $mandate) {
                 $response = $this->getWorkflowStatus($mandate->mandate_code, $token);
-                dd($response);
+                if($response->responseCode == '00' && $response->data->workflowStatus == "Biller Authorized"){
+                    $this->handleWorkflowResponse($response);
+                }
             }
         }
     }
@@ -94,8 +96,8 @@ class MandateService
 
     public function handleWorkflowResponse($response)
     {
-        if ($response->responseCode == '00') {
-            if ($response->data->workflowStatus == 'Biller Authorized') {
+        if ($response->responseCode == '00' ) {
+            if ("") {
                 //debit customer
             }
         }
