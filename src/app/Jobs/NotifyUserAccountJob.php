@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Enum\Status;
 use Illuminate\Support\Str;
+use App\Trait\ApiSecretTrait;
 use Illuminate\Bus\Queueable;
 use App\Models\WebhookEventLog;
 use Illuminate\Support\Facades\Log;
@@ -15,7 +16,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 
 class NotifyUserAccountJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels, ApiSecretTrait;
 
     protected mixed $user_account_data;
     protected string $response_message;
@@ -114,7 +115,7 @@ class NotifyUserAccountJob implements ShouldQueue
                 "createdAt" => now(),
                 "updatedAt" => now()
             ],
-            "hash" => base64_encode(hash_hmac("sha256", json_encode($data), $this->user_account_data->user->secret_key, true))
+            "hash" => base64_encode(hash_hmac("sha256", json_encode($data), $this->decryptKey($this->user_account_data->user->secret_key), true))
         ];
     }
 }

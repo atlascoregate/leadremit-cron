@@ -4,19 +4,20 @@ namespace App\Jobs;
 
 use App\Models\User;
 use App\Models\UserAccount;
-use App\Models\WebhookEventLog;
+use Illuminate\Support\Str;
+use App\Trait\ApiSecretTrait;
 use Illuminate\Bus\Queueable;
+use App\Models\WebhookEventLog;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 
 class VirtualAccountNotificationJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels, ApiSecretTrait;
 
     protected int $userId;
 
@@ -125,7 +126,7 @@ class VirtualAccountNotificationJob implements ShouldQueue
                 "createdAt"          => $this->userAccount?->created_at,
                 "updatedAt"          => $this->userAccount?->updated_at
             ],
-            "hash" => base64_encode(hash_hmac("sha256", json_encode($data), $this->secretKey, true))
+            "hash" => base64_encode(hash_hmac("sha256", json_encode($data), $this->decryptKey($this->secretKey), true))
         ];
     }
 }
