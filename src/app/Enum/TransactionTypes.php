@@ -8,4 +8,5 @@ enum TransactionTypes : string
     const PAYOUT = 'PAYOUT';
     const KYC = 'KYC';
     const TRANSFER = 'TRANSFER';
+    const COLLECTION = 'Collection';
 }

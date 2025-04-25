@@ -11,6 +11,7 @@ class Channel
     const CORAL_PAY = 'coral_pay';
     const PAYOUT_SERVICE = 'payout_service';
     const SUDO = 'Sudo';
+    const MANDATE = 'mandate';
 
 
     static $chanels = [
@@ -20,5 +21,6 @@ class Channel
         self::PAYSTACK,
         self::CORAL_PAY,
         self::PAYOUT_SERVICE,
+        self::MANDATE,
     ];
 }

@@ -3,16 +3,21 @@
 namespace App\Services;
 
 use App\Enum\Status;
+use App\Enum\TransactionStatus;
+use App\Enum\TransactionTypes;
 use App\Models\Mandate;
+use App\Models\Transaction;
+use App\Utilities\Utility;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class MandateService
 {
-
+    public $mandate_url;
 
     public function __construct()
     {
+        $this->mandate_url = env('MANDATE_MIDDLEWARE_URL');
     }
 
     public function run()
@@ -22,8 +27,8 @@ class MandateService
             $mandates = Mandate::where('status', Status::PENGING_ACTIVATION)->get();
             foreach ($mandates as $mandate) {
                 $response = $this->getWorkflowStatus($mandate->mandate_code, $token);
-                if($response->responseCode == '00' && $response->data->workflowStatus == "Biller Authorized"){
-                    $this->handleWorkflowResponse($response);
+                if ($response->responseCode == '00' && $response->data->workflowStatus == "Biller Authorized") {
+                    $this->handleWorkflowResponse($response, $mandate);
                 }
             }
         }
@@ -94,12 +99,91 @@ class MandateService
         }
     }
 
-    public function handleWorkflowResponse($response)
+    public function handleWorkflowResponse($response, $mandate)
     {
-        if ($response->responseCode == '00' ) {
+        if ($response->responseCode == '00') {
             if ("") {
-                //debit customer
+                $this->getMandatePaymentData($mandate);
+                //$transfer_response = $this->transferFunds($data);
             }
         }
+    }
+
+    public function getMandatePaymentData($mandate)
+    {
+        $data = [
+            "amount" => $mandate->amount,
+            "beneficiaryAccountName" => "John Doe",
+            "beneficiaryAccountNumber" => "0112345678",
+            "beneficiaryBankVerificationNumber" => "22222222226",
+            "beneficiaryKYCLevel" => "1",
+            "channelCode" => "1",
+            "originatorAccountName" => $mandate->account_name,
+            "originatorAccountNumber" => $mandate->account_number,
+            "originatorKYCLevel" => "1",
+            "mandateReferenceNumber" => $mandate->mandate_code,
+            "paymentReference" => Utility::generateTransactionReference(),
+            "transactionLocation" => "",
+            "originatorNarration" => "Payment for mandate with mandate code " . $mandate->mandate_code,
+            "beneficiaryNarration" => "Payment for mandate with mandate code " . $mandate->mandate_code,
+            "billerId" => $mandate->,
+            "destinationInstitutionCode" => "999998",
+            "sourceInstitutionCode" => $mandate->bank_code,
+            "transactionId" => "000034220608141930350786190072",
+            "originatorBankVerificationNumber" => "33333333333",
+            "nameEnquiryRef" => "999999191106195503191106195503",
+            "InitiatorAccountName" => "Test Account Name",
+            "InitiatorAccountNumber" => "0012332100"
+        ];
+    }
+
+    public function transferFunds($data)
+    {
+        try {
+            $endpoint = $this->mandate_url . "/transfers/transfer";
+            $header = [
+                'Authorization' => 'Basic ' . env('NIBSS_MIDDLEWARE_TOKEN'),
+                'Accept' => 'application/json',
+                'Content-type' => 'application/json',
+            ];
+            $response = Http::withHeaders($header)->asJson()->post($endpoint, $data, [])->object();
+            return json_decode(json_encode($response), true);
+        } catch (\Throwable $th) {
+            return [];
+        }
+    }
+
+    public function handleTransferResponse($response, $mandate)
+    {
+        if (isset($response["responseCode"]) && isset($response["sessionID"]) && $response["responseCode"] == "00") {
+            $transaction = $this->createTransaction($response, $mandate);
+
+            AccountingService::creditWallet($transaction, $mandate->user);
+        }
+    }
+
+    public function createTransaction($response, $mandate)
+    {
+        $data = [
+            'reference' => Utility::generateTransactionReference(),
+            'user_id' => $mandate->user->id,
+            'amount' => $mandate->amount,
+            'net_amount' => $mandate->amount,
+            'charge' => 0,
+            'status' => TransactionStatus::PENDING,
+            'transaction_type' => TransactionTypes::COLLECTION,
+            'sender_name' => $mandate->account_name,
+            'sender_bank_code' => $mandate->bank_code,
+            'sender_account_number' => $mandate->account_number,
+            'narration' => "Payment for emandate",
+            'customer_reference' => null,
+            'enable_webhook' => $mandate->user->enable_webhook,
+            'channel' => "mandate",
+            'extras' => [
+                "mandate_id" => $mandate->id
+            ],
+            'session_id' => $response['sessionID']
+        ];
+        return Transaction::logTransaction($data);
     }
 }

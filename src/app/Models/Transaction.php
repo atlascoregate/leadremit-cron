@@ -41,7 +41,7 @@ class Transaction extends Model
         ]);
         $log->channel = $data['chanel'] ?? null;
         $log->payment_type = $data['type'] ?? null;
-        $log->transaction_type = TransactionTypes::DEPOSIT;
+        $log->transaction_type = $data['transaction_type'] ?? TransactionTypes::DEPOSIT;
         $log->provider_status = $data['narration'] ?? TransactionStatus::PENDING;
         $log->meta = json_encode([
             'type_reference' => $data['type_reference'] ?? null
