@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Mandate extends Model
 {
@@ -36,4 +38,13 @@ class Mandate extends Model
         'ndd_product_id',
         'message'
     ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(NDDProduct::class, 'ndd_product_id');
+    }
 }
