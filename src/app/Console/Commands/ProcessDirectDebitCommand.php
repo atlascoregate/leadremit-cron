@@ -2,17 +2,17 @@
 
 namespace App\Console\Commands;
 
-use App\Jobs\UpdateNDDWorkflowStatusJob;
+use App\Jobs\ProcessDirectDebitJob;
 use Illuminate\Console\Command;
 
-class UpdateNDDWorkflowStatusCommand extends Command
+class ProcessDirectDebitCommand extends Command
 {
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'update:workflow_status';
+    protected $signature = 'job:processdirectdebit';
 
     /**
      * The console command description.
@@ -28,7 +28,7 @@ class UpdateNDDWorkflowStatusCommand extends Command
      */
     public function handle()
     {
-        UpdateNDDWorkflowStatusJob::dispatchSync();
-        $this->info("UpdateNDDWorkflowStatusJob Run Successful");
+        ProcessDirectDebitJob::dispatchSync();
+        $this->info("ProcessDirectDebitJob Run Successful");
     }
 }

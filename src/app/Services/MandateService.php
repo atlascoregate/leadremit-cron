@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enum\Channel;
 use App\Enum\Status;
 use App\Enum\TransactionStatus;
 use App\Enum\TransactionTypes;
@@ -24,15 +25,43 @@ class MandateService
     {
         $token = $this->getNDDToken();
         if ($token != []) {
-            //$mandates = Mandate::where('status', Status::PENGING_ACTIVATION)->get();
-            $mandates = Mandate::where('id', 93)->get();
+            $mandates = Mandate::whereDate('start_date', '<=', date("Y-m-d"))
+            ->whereDate('end_date', '>=', date("Y-m-d"))
+            ->where(function($query) {
+                $query->whereNotNull('end_date')
+            ->orWhereColumn('end_date', ">", "next_payment_date");
+            })
+            ->where(function($query) {
+                $query->where('status', Status::PENDING_ACTIVATION)
+            ->orWhere('status', Status::ACTIVE);
+            })
+
+            ->get();
+            $count = 0;
             foreach ($mandates as $mandate) {
-                $response = config('app.env') == 'production' ? $this->getWorkflowStatus($mandate->mandate_code, $token) : $this->getMockWorkflowStatus($mandate->mandate_code);
-                if ($response->responseCode == '00' && $response->data->workflowStatus == "Biller Authorized") {
-                    $this->handleWorkflowResponse($response, $mandate);
+                //  find out if biller authourized is what we need
+
+                if (strtotime(now()) < strtotime($mandate->start_date)) continue;
+                if (!$this->checkIfPaymentIsDue($mandate)) continue;
+
+                if ($mandate->status == Status::PENDING_ACTIVATION) {
+                    $response = config('app.env') == 'production' ? $this->getWorkflowStatus($mandate->mandate_code, $token) : $this->getMockWorkflowStatus($mandate->mandate_code);
+                    if ($response->responseCode != '00' || $response->data->mandateStatus != "Biller Authorized") continue;
+                    $mandate->mandate_status = $response->data->mandateStatus;
+                    $mandate->status = Status::ACTIVE;
+                    $mandate->save();
+                }
+                $data = $this->getMandatePaymentData($mandate);
+                $transfer_response = config('app.env') == 'production' ? $this->transferFunds($data) : $this->getMockTransferResponse($data);
+                if ($transfer_response->responseCode == "00") {
+                    $transaction = $this->createTransaction($mandate);
+                    $result = $this->handleTransferResponse($transfer_response, $mandate, $transaction);
+                    $count++;
                 }
             }
         }
+        Log::info("count:: " . $count);
+        return;
     }
 
     public function getWorkflowStatus($mandate_code, $token)
@@ -49,7 +78,6 @@ class MandateService
         } catch (\Throwable $th) {
             Log::error("failed ndd workflow status response " . $th->getMessage());
             return ["error" => $th->getMessage()];
-
         }
     }
 
@@ -88,18 +116,18 @@ class MandateService
         }
     }
 
-    public function handleWorkflowResponse($response, $mandate)
-    {
-        if ($response->responseCode == '00') {
-            //if ("") {
-                $data = $this->getMandatePaymentData($mandate);
-                $transfer_response = config('app.env') == 'production' ? $this->transferFunds($data) : $this->getMockTransferResponse($data);
-                if($transfer_response->responseCode == "00"){
-                    $this->handleTransferResponse($transfer_response, $mandate);
-                }
-            //}
-        }
-    }
+    // public function handleWorkflowResponse($mandate)
+    // {
+    //     //if ("") {
+    //     $data = $this->getMandatePaymentData($mandate);
+
+    //     $transfer_response = config('app.env') == 'production' ? $this->transferFunds($data) : $this->getMockTransferResponse($data);
+    //     if ($transfer_response->responseCode == "00") {
+    //         $this->handleTransferResponse($transfer_response, $mandate);
+    //     }
+    //     //}
+    //     return;
+    // }
 
     public function getMandatePaymentData($mandate)
     {
@@ -122,7 +150,7 @@ class MandateService
             "billerId" => $mandate->product->biller->biller_id,
             "destinationInstitutionCode" => $beneficiary_account->bank_code,
             "sourceInstitutionCode" => $mandate->bank_code,
-            "transactionId" => $beneficiary_account->bank_code.date('yymmddhhmmss').rand("000000000001", "999999999999"),
+            "transactionId" => $beneficiary_account->bank_code . date('yymmddhhmmss') . rand("000000000001", "999999999999"),
             "originatorBankVerificationNumber" => "33333333333",
             "nameEnquiryRef" => "999999191106195503191106195503",
             "InitiatorAccountName" => $mandate->account_name,
@@ -147,19 +175,42 @@ class MandateService
         }
     }
 
-    public function handleTransferResponse($response, $mandate)
+    public function handleTransferResponse($response, $mandate, $transaction)
     {
-        if (isset($response["responseCode"]) && isset($response["sessionID"]) && $response["responseCode"] == "00") {
-            $transaction = $this->createTransaction($response, $mandate);
+        if (isset($response->responseCode) && $response->responseCode == "00") {
+            try {
+                $transaction->status = TransactionStatus::SUCCESSFUL;
+                $transaction->session_id = $response->sessionID ?? null;
+                $transaction->extras = json_encode([
+                    "mandate_id" => $mandate->id
+                ]);
+                $transaction->save();
 
-            AccountingService::creditWallet($transaction, $mandate->user);
+                AccountingService::creditWallet($transaction, $mandate->user);
 
-            $mandate->last_paid_at = $transaction->created_at;
-            $mandate->save();
+                $duration = $mandate->frequency . " " . $mandate->frequency_type;
+                $current_date = date("Y-m-d h:i:s");
+
+                if ($mandate->next_payment_date == null) {
+                    $next_date = $current_date;
+                } else {
+                    $next_date = $mandate->next_payment_date;
+                }
+
+                $date = date_add(date_create($next_date), date_interval_create_from_date_string($duration));
+                $mandate->next_payment_date = date_format($date, "Y-m-d h:i:s");
+                $mandate->save();
+                return $transaction;
+            } catch (\Throwable $th) {
+                Log::info("mandate service error:: " . $th->getMessage());
+                return false;
+            }
         }
+
+        return false;
     }
 
-    public function createTransaction($response, $mandate)
+    public function createTransaction($mandate)
     {
         $data = [
             'reference' => Utility::generateTransactionReference(),
@@ -175,44 +226,55 @@ class MandateService
             'narration' => "Payment for emandate",
             'customer_reference' => null,
             'enable_webhook' => $mandate->user->enable_webhook,
-            'channel' => "mandate",
-            'extras' => [
-                "mandate_id" => $mandate->id
-            ],
-            'session_id' => $response['sessionID']
+            'chanel' => Channel::MANDATE,
+            'type' => TransactionTypes::COLLECTION
         ];
         return Transaction::logTransaction($data);
     }
 
-    public function checkIfPaymentIsDue($mandate) {
-        if($mandate->last_paid_at) return true;
-        $duration = $mandate->frequency . " " . $mandate->frequency_type;
-        $duration = date('Y-m-d h:i:s', strtotime($duration));
-        //think about this more, this is wrong
-        if($duration <= $mandate->last_paid_at){
+    public function checkIfPaymentIsDue($mandate)
+    {
+        if ($mandate->next_payment_date == null) return true;
+
+        if (date("Y-m-d h:i:s") >= $mandate->next_payment_date) {
             return true;
         }
         return false;
     }
 
-    public function getMockWorkflowStatus($mandate_code) {
-        return json_decode('{
+    public function getMockWorkflowStatus($mandate_code)
+    {
+         return json_decode('{
                 "responseMessage": "Success",
                 "responseCode": "00",
                 "data": {
-                    "mandateCode": "'. $mandate_code . '",
+                    "mandateCode": "' . $mandate_code . '",
                     "accountName": "Jane Doe",
                     "accountNumber": "2222222222",
-                    "mandateStatus": "Active",
-                    "workflowStatus": "Biller Authorized",
-                    "rejectionReason": "Others",
-                    "rejectionComment": "Expired e-mandate"
+                    "mandateStatus": "Biller Authorized"
                 }
             }');
     }
 
-    public function getMockTransferResponse($data) {
-        return json_encode([
+    public function getMockRejectionWorkflowStatus($mandate_code)
+    {
+        return json_decode('{
+                "responseMessage": "Success",
+                "responseCode": "00",
+                "data": {
+                    "accountName": "rrhfyinooj",
+                    "mandateCode": ' . $mandate_code . ',
+                    "accountNumber": "6250733403",
+                    "mandateStatus": "Biller Initiated",
+                    "rejectionReason": "Customer declined",
+                    "rejectionComment": "Kindly reject request. Customer says she wishes to discontinue processing saying she has another request"
+                }
+            }');
+    }
+
+    public function getMockTransferResponse($data)
+    {
+        return json_decode(json_encode([
             "responseCode" => "00",
             "sessionID" => "999999220608140828280645462287",
             "transactionId" => $data['transactionId'],
@@ -229,8 +291,8 @@ class MandateService
             "originatorKYCLevel" => "1",
             "transactionLocation" => "1.38716,3.05117",
             "narration" => $data['originatorNarration'],
-            "paymentReference" => "NIPMINI/EBILLSPAY/".$data['paymentReference'],
+            "paymentReference" => "NIPMINI/EBILLSPAY/" . $data['paymentReference'],
             "amount" => $data['amount']
-        ]);
+        ]));
     }
 }
