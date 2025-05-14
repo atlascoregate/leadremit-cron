@@ -41,6 +41,7 @@ class Mandate extends Model
         'next_payment_date',
         'mandate_status',
         'rejection_reason',
+        'status',
     ];
 
     public function user(): BelongsTo
