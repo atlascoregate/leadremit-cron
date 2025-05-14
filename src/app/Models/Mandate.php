@@ -39,6 +39,8 @@ class Mandate extends Model
         'message',
         'bvn',
         'next_payment_date',
+        'mandate_status',
+        'rejection_reason',
     ];
 
     public function user(): BelongsTo
