@@ -46,8 +46,15 @@ class MandateService
 
                 if ($mandate->status == Status::PENDING_ACTIVATION) {
                     $response = config('app.env') == 'production' ? $this->getWorkflowStatus($mandate->mandate_code, $token) : $this->getMockWorkflowStatus($mandate->mandate_code);
-                    if ($response->responseCode != '00' || $response->data->mandateStatus != "Biller Authorized") continue;
-                    $mandate->mandate_status = $response->data->mandateStatus;
+                    if ($response->responseCode == '00' && isset($response->data->rejectionReason)){
+                        $mandate->status = Status::REJECTED;
+                        $mandate->mandate_status = $response->data->workflowStatus;
+                        $mandate->rejection_reason = $response->data->rejectionReason;
+                        $mandate->save();
+                    };
+
+                    if ($response->responseCode != '00' || $response->data->workflowStatus != "Biller Authorized") continue;
+                    $mandate->mandate_status = $response->data->workflowStatus;
                     $mandate->status = Status::ACTIVE;
                     $mandate->save();
                 }
@@ -56,11 +63,9 @@ class MandateService
                 if ($transfer_response->responseCode == "00") {
                     $transaction = $this->createTransaction($mandate);
                     $result = $this->handleTransferResponse($transfer_response, $mandate, $transaction);
-                    $count++;
                 }
             }
         }
-        Log::info("count:: " . $count);
         return;
     }
 
@@ -83,6 +88,8 @@ class MandateService
 
     public function getNDDToken()
     {
+        if (config('app.env') != 'production') return "testtoken";
+
         $data = [
             "client_id" => env('NDD_CLIENT_ID'),
             "client_secret" => env('NDD_CLIENT_SECRET'),
@@ -98,36 +105,10 @@ class MandateService
             $response = Http::asForm()->withHeaders($header)->post($endpoint, $data, [])->object();
             return $response->access_token;
         } catch (\Throwable $th) {
-            // Log::error("failed ndd token response " . $th->getMessage());
-            //return ["error" => $th->getMessage()];
-            return "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIsImtpZCI6IkpETmFfNGk0cjdGZ2lnTDNzSElsS
-            TN4Vi1JVSJ9.eyJhdWQiOiJkNWZmMTgyZi02MWQxLTRmOGUtYmNiMS02OGY2OGJiYjRkZTAiLCJpc3MiO
-            iJodHRwczovL2xvZ2luLm1pY3Jvc29mdG9ubGluZS5jb20vMjc5YzdiMWItYmEwNi00MjdiLWE2ODEtYz
-            hhNTQ5MmQyOTNkL3YyLjAiLCJpYXQiOjE3NDIzODcyNjQsIm5iZiI6MTc0MjM4NzI2NCwiZXhwIjoxNzQ
-            yMzkxMTY0LCJhaW8iOiJrMlJnWU5EVytubDJ1Y2REVnZ2OElrM1BjM1VzU211TUQxUzUxUlVvelA5UmI1
-            cWQreFFBIiwiYXpwIjoiZDVmZjE4MmYtNjFkMS00ZjhlLWJjYjEtNjhmNjhiYmI0ZGUwIiwiYXpwYWNyI
-            joiMSIsInJoIjoiMS5BWUlBRzN1Y0p3YTZlMEttZ2NpbFNTMHBQUzhZXzlYUllZNVB2TEZvOW91N1RlQ0
-            NBQUNDQUEuIiwidGlkIjoiMjc5YzdiMWItYmEwNi00MjdiLWE2ODEtYzhhNTQ5MmQyOTNkIiwidXRpIjo
-            iMXVOV0p0ZGxXMEs5SktTTUpEb1VBQSIsInZlciI6IjIuMCJ9.U9huon6jQFgyJoyc6OOcGH9bAfhi1Is
-            DGTlY14z8L3qTgXCgolWH6Zg6kdMq9RfLe0aTCvfXY_oXAg0i4vsaqdOz-2oJTRk9vOV1IVldNFUWKQM8
-            -2ENpww588v5as8w6mHPcZVWXgpQYGP2uG3L3sHuGa18ZNvdRq-xbrZIEA-UVhQjcawzVQCWpfP98wQoj
-            4cTvmXJxqk4LsdWQOwHNZXWCwZonP8sp6hu7hbdnc7Pe-v7DldPqg7X3Qs4VHNsVmqbjcahzB1jAa6AYB
-            0bY0mgRHQM5N8aI6JcSegXq5Sw1hrCAdJrLwSHgRJNKrp1jm_i-BloKhc-ZPN6TBoSFw";
+            Log::error("failed ndd token response " . $th->getMessage());
+            return ["error" => $th->getMessage()];
         }
     }
-
-    // public function handleWorkflowResponse($mandate)
-    // {
-    //     //if ("") {
-    //     $data = $this->getMandatePaymentData($mandate);
-
-    //     $transfer_response = config('app.env') == 'production' ? $this->transferFunds($data) : $this->getMockTransferResponse($data);
-    //     if ($transfer_response->responseCode == "00") {
-    //         $this->handleTransferResponse($transfer_response, $mandate);
-    //     }
-    //     //}
-    //     return;
-    // }
 
     public function getMandatePaymentData($mandate)
     {
@@ -251,7 +232,8 @@ class MandateService
                     "mandateCode": "' . $mandate_code . '",
                     "accountName": "Jane Doe",
                     "accountNumber": "2222222222",
-                    "mandateStatus": "Biller Authorized"
+                    "mandateStatus": "Active",
+                    "workflowStatus": "Biller Authorized"
                 }
             }');
     }
