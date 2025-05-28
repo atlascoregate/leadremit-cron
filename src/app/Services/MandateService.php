@@ -23,47 +23,44 @@ class MandateService
 
     public function run()
     {
-        $token = $this->getNDDToken();
-        if ($token != []) {
-            $mandates = Mandate::whereDate('start_date', '<=', date("Y-m-d"))
+        $mandates = Mandate::whereDate('start_date', '<=', date("Y-m-d"))
             ->whereDate('end_date', '>=', date("Y-m-d"))
-            ->where(function($query) {
+            ->where(function ($query) {
                 $query->whereNotNull('end_date')
-            ->orWhereColumn('end_date', ">", "next_payment_date");
+                    ->orWhereColumn('end_date', ">", "next_payment_date");
             })
-            ->where(function($query) {
+            ->where(function ($query) {
                 $query->where('status', Status::PENDING_ACTIVATION)
-            ->orWhere('status', Status::ACTIVE);
+                    ->orWhere('status', Status::ACTIVE);
             })
 
             ->get();
-            $count = 0;
-            foreach ($mandates as $mandate) {
-                //  find out if biller authourized is what we need
 
-                if (strtotime(now()) < strtotime($mandate->start_date)) continue;
-                if (!$this->checkIfPaymentIsDue($mandate)) continue;
+        foreach ($mandates as $mandate) {
+            //  find out if biller authourized is what we need
 
-                if ($mandate->status == Status::PENDING_ACTIVATION) {
-                    $response = config('app.env') == 'production' ? $this->getWorkflowStatus($mandate->mandate_code, $token) : $this->getMockWorkflowStatus($mandate->mandate_code);
-                    if ($response->responseCode == '00' && isset($response->data->rejectionReason)){
-                        $mandate->status = Status::REJECTED;
-                        $mandate->mandate_status = $response->data->workflowStatus;
-                        $mandate->rejection_reason = $response->data->rejectionReason;
-                        $mandate->save();
-                    };
+            if (strtotime(now()) < strtotime($mandate->start_date)) continue;
+            if (!$this->checkIfPaymentIsDue($mandate)) continue;
 
-                    if ($response->responseCode != '00' || $response->data->workflowStatus != "Biller Authorized") continue;
+            if ($mandate->status == Status::PENDING_ACTIVATION) {
+                $response = config('app.env') == 'production' ? $this->getWorkflowStatus($mandate->mandate_code, $token) : $this->getMockWorkflowStatus($mandate->mandate_code);
+                if ($response->responseCode == '00' && isset($response->data->rejectionReason)) {
+                    $mandate->status = Status::REJECTED;
                     $mandate->mandate_status = $response->data->workflowStatus;
-                    $mandate->status = Status::ACTIVE;
+                    $mandate->rejection_reason = $response->data->rejectionReason;
                     $mandate->save();
-                }
-                $data = $this->getMandatePaymentData($mandate);
-                $transfer_response = config('app.env') == 'production' ? $this->transferFunds($data) : $this->getMockTransferResponse($data);
-                if ($transfer_response->responseCode == "00") {
-                    $transaction = $this->createTransaction($mandate);
-                    $result = $this->handleTransferResponse($transfer_response, $mandate, $transaction);
-                }
+                };
+
+                if ($response->responseCode != '00' || $response->data->workflowStatus != "Biller Authorized") continue;
+                $mandate->mandate_status = $response->data->workflowStatus;
+                $mandate->status = Status::ACTIVE;
+                $mandate->save();
+            }
+            $data = $this->getMandatePaymentData($mandate);
+            $transfer_response = config('app.env') == 'production' ? $this->transferFunds($data) : $this->getMockTransferResponse($data);
+            if ($transfer_response->responseCode == "00") {
+                $transaction = $this->createTransaction($mandate);
+                $result = $this->handleTransferResponse($transfer_response, $mandate, $transaction);
             }
         }
         return;
@@ -82,30 +79,6 @@ class MandateService
             return Http::withHeaders($header)->asJson()->get($endpoint)->object();
         } catch (\Throwable $th) {
             Log::error("failed ndd workflow status response " . $th->getMessage());
-            return ["error" => $th->getMessage()];
-        }
-    }
-
-    public function getNDDToken()
-    {
-        if (config('app.env') != 'production') return "testtoken";
-
-        $data = [
-            "client_id" => env('NDD_CLIENT_ID'),
-            "client_secret" => env('NDD_CLIENT_SECRET'),
-            "scope" => env('NDD_SCOPE'),
-            "grant_type" => "client_credentials"
-        ];
-        try {
-            $endpoint = env('NDD_RESET_URL');
-            $header = [
-                'apikey' => env('NDD_API_KEY'),
-                'Content-type' => 'application/x-www-form-urlencoded',
-            ];
-            $response = Http::asForm()->withHeaders($header)->post($endpoint, $data, [])->object();
-            return $response->access_token;
-        } catch (\Throwable $th) {
-            Log::error("failed ndd token response " . $th->getMessage());
             return ["error" => $th->getMessage()];
         }
     }
@@ -225,7 +198,7 @@ class MandateService
 
     public function getMockWorkflowStatus($mandate_code)
     {
-         return json_decode('{
+        return json_decode('{
                 "responseMessage": "Success",
                 "responseCode": "00",
                 "data": {
