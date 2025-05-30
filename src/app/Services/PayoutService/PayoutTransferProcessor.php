@@ -55,7 +55,7 @@ class PayoutTransferProcessor extends Payout
         $response = $this->apiGet($endpoint);
 
         $temporary_error_message = "You have reached the Production environment of Disbursement Service";
-        if ($response->message === $temporary_error_message || $response->status === $temporary_error_message) {
+        if (isset($response->message) && $response->message === $temporary_error_message) {
             $transaction->status = TransactionStatus::PENDING;
             $transaction->provider_status = "Transaction could not be processed at the moment, please try again later";
             $transaction->meta = json_encode($response);
