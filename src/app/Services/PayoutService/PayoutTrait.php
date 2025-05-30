@@ -154,8 +154,17 @@ trait PayoutTrait
         $endpoint =  $this->constant('base_url') . '/transfers/process';
         $response = $this->apiPost($endpoint, $payload);
 
-
-        if ($this->isFailed($response)) {
+        $temporary_error_message = "You have reached the Production environment of Disbursement Service";
+        if (isset($response->message) && $response->message === $temporary_error_message) {
+            $transaction->status = TransactionStatus::PENDING;
+            $transaction->provider_status = "Transaction could not be processed at the moment, please try again.";
+            $transaction->meta = json_encode($response);
+            $transaction->save();
+        } else if (isset($response->status) && ($response->status == 'Pending' || $response->status == 'pending')) {
+            $transaction->status = TransactionStatus::PENDING;
+            $transaction->meta = json_encode($response);
+            $transaction->save();
+        }   else if ($this->isFailed($response)) {
             $transaction = $this->updateTransaction($transaction, $response, TransactionStatus::FAILED, $recipient);
             //reverse transaction if failed
             /** Update to check for Sarepay Settlement */
