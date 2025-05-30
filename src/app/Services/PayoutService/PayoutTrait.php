@@ -155,9 +155,9 @@ trait PayoutTrait
         $response = $this->apiPost($endpoint, $payload);
 
         $temporary_error_message = "You have reached the Production environment of Disbursement Service";
-        if ($response->data->status === $temporary_error_message || $response->message === $temporary_error_message) {
+        if (isset($response->message) && $response->message === $temporary_error_message) {
             $transaction->status = TransactionStatus::PENDING;
-            $transaction->provider_status = "Transaction could not be processed at the moment, please try again later";
+            $transaction->provider_status = "Transaction could not be processed at the moment, please try again.";
             $transaction->meta = json_encode($response);
             $transaction->save();
         } else if (isset($response->status) && ($response->status == 'Pending' || $response->status == 'pending')) {
