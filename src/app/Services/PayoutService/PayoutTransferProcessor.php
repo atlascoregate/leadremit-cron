@@ -56,12 +56,12 @@ class PayoutTransferProcessor extends Payout
 
         $temporary_error_message = "You have reached the Production environment of Disbursement Service";
         if (isset($response->message) && $response->message === $temporary_error_message) {
-            $transaction->status = TransactionStatus::PENDING;
+            $transaction->status = TransactionStatus::FAILED;
             $transaction->provider_status = "Transaction could not be processed at the moment, please try again later";
             $transaction->meta = json_encode($response);
             $transaction->save();
         } else if (isset($response->status) && ($response->status == 'Pending' || $response->status == 'pending')) {
-            $transaction->status = TransactionStatus::PENDING;
+            $transaction->status = TransactionStatus::FAILED;
             $transaction->meta = json_encode($response);
             $transaction->save();
         } else if ($this->isFailed($response)) {
