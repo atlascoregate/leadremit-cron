@@ -36,7 +36,12 @@ class Mandate extends Model
         'mandate_file_ext',
         'mandate_file_encode_str',
         'ndd_product_id',
-        'message'
+        'message',
+        'bvn',
+        'next_payment_date',
+        'mandate_status',
+        'rejection_reason',
+        'status',
     ];
 
     public function user(): BelongsTo
