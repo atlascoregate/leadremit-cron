@@ -53,7 +53,18 @@ class PayoutTransferProcessor extends Payout
         $transaction = $this->transaction;
         $endpoint = $this->constant('base_url') . '/transfers/verify/'. $transaction->reference;
         $response = $this->apiGet($endpoint);
-        if ($this->isFailed($response)) {
+
+        $temporary_error_message = "You have reached the Production environment of Disbursement Service";
+        if (isset($response->message) && $response->message === $temporary_error_message) {
+            $transaction->status = TransactionStatus::FAILED;
+            $transaction->provider_status = "Transaction could not be processed at the moment, please try again later";
+            $transaction->meta = json_encode($response);
+            $transaction->save();
+        } else if (isset($response->status) && ($response->status == 'Pending' || $response->status == 'pending')) {
+            $transaction->status = TransactionStatus::FAILED;
+            $transaction->meta = json_encode($response);
+            $transaction->save();
+        } else if ($this->isFailed($response)) {
             $transaction = $this->updateTransactionStatus($transaction, $response, TransactionStatus::FAILED);
             $transaction->user->reverseAccount($transaction);
         } else if ($this->isSuccessfull($response)) {
