@@ -11,6 +11,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use App\Services\GenerateMozfinAccountService;
 use App\Services\Globus\GenerateAccountService;
 use App\Services\Fidelity\GenerateFidelityAccountService;
+use App\Services\Hillpost\GenerateHillpostAccountService;
 use App\Services\Parallex\GenerateParallexAccountService;
 
 class VirtualAccountJob implements ShouldQueue
@@ -39,6 +40,7 @@ class VirtualAccountJob implements ShouldQueue
                 Status::MOZFIN => (new GenerateMozfinAccountService($this->data))->run(),
                 Status::FIDELITY => (new GenerateFidelityAccountService())->initiateVirtualAccount($this->data),
                 Status::PARALLEX => (new GenerateParallexAccountService())->initiateVirtualAccount($this->data),
+                Status::HILLPOST => (new GenerateHillpostAccountService())->initiateVirtualAccount($this->data),
                 default => "Unknown"
             };
         } catch (\Throwable $th) {
