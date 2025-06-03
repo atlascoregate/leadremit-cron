@@ -60,10 +60,12 @@ class PayoutTransferProcessor extends Payout
             $transaction->provider_status = "Transaction could not be processed at the moment, please try again later";
             $transaction->meta = json_encode($response);
             $transaction->save();
+            $transaction->user->reverseAccount($transaction);
         } else if (isset($response->status) && ($response->status == 'Pending' || $response->status == 'pending')) {
             $transaction->status = TransactionStatus::FAILED;
             $transaction->meta = json_encode($response);
             $transaction->save();
+            $transaction->user->reverseAccount($transaction);
         } else if ($this->isFailed($response)) {
             $transaction = $this->updateTransactionStatus($transaction, $response, TransactionStatus::FAILED);
             $transaction->user->reverseAccount($transaction);
