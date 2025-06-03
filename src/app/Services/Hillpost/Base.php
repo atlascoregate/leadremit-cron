@@ -3,6 +3,7 @@
 namespace App\Services\Hillpost;
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
 
 class Base
@@ -40,34 +41,35 @@ class Base
         $endpoint = "{$this->baseUrl}/hillpostwallet/Auth.svc/api/token";
         $response = Http::withHeaders(
             [
-                'ApiKey' => $this->apiKey,
                 'Content-Type' => 'application/json'
             ]
         )->post(
             $endpoint,
-            []
+            [ "ApiKey" => $this->apiKey ]
         )->json();
    
         if ( isset($response["ResponseCode"]) && $response["ResponseCode"] == "00") $this->accessToken = $response["Token"];
         else $this->accessToken = null;
+
+        Log::info($this->accessToken);
+        Log::info(":::: TOKEN TOKEN TOKEN ::::");
         
-        return $response;
+        return $this->accessToken;
     }
 
     /**
      * Make protected post
      * 
-     * @param string $path
      * @param mixed $data
+     * @param string|null $accessToken
      * @return mixed
      */
-    protected function makeProtectedPost(mixed $data): mixed
+    protected function makeProtectedPost(mixed $data, string|null $accessToken): mixed
     {
-        $this->authToken();
         $endpoint = "{$this->baseUrl}/hillpostwallet/Account.svc/api/account";
         $response = Http::withHeaders(
             [
-                'Authorization' => "Bearer {$this->accessToken}",
+                'Authorization' => "Bearer {$accessToken}",
                 'Content-Type' => 'application/json'
             ]
         )->post(

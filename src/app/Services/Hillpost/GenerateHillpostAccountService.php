@@ -27,7 +27,7 @@ class GenerateHillpostAccountService extends Base
      */
     private function constructPayload(mixed $virtualAccountServicePayload, string $validated_account_name): array
     {
-        $data = "HILLPOST".$virtualAccountServicePayload->bvn.$validated_account_name.$this->apiKey;
+        $data = "HILLPOST".$virtualAccountServicePayload->bvn.$validated_account_name.$this->authToken();
         $hash = hash('sha512', $data);
         $constructPayload = [
             "AccountName" => $validated_account_name,
@@ -48,11 +48,14 @@ class GenerateHillpostAccountService extends Base
     {
         $userAccountTrail = $this->userAccountTrail($data);
         if($data->account_type === Status::PERSONAL) {
+            Log::info(":::::::::: I GOT HERE FOR PERSONAL ACCOUNT ::::::::::");
             /** Validate BVN */
             $bvnResponse = $this->validateBvn($data, $userAccountTrail);
             if ($bvnResponse["status"] === true) {
+                Log::info(":::::::::: I GOT HERE FOR VALIDATION ::::::::::");
                 $this->virtualAccountCreation($data, $userAccountTrail, $bvnResponse["valid_account_name"]);
             } else {
+                Log::info(":::::::::: I GOT HERE FOR FAILED NOTIFICATION ::::::::::");
                 /** Notify customer for invalid identity submission */
                 $this->notification($data, Status::FAILED, $userAccountTrail->personal_provider_response);
             }
@@ -217,21 +220,21 @@ class GenerateHillpostAccountService extends Base
     public function virtualAccountCreation(mixed $payload, mixed $userAccountTrail, string $validated_account_name): void
     {
         // $response = ( config('app.env') !== "production" ) ? $this->mockResponse() : $this->makeProtectedPost($this->constructPayload($payload, $validated_account_name));
-        $response = $this->makeProtectedPost($this->constructPayload($payload, $validated_account_name));
-        if($response && isset($response['status']) && strtolower($response['status']) === strtolower(Status::SUCCESSFUL) && $response["data"]["provider_response_code"] === self::PROVIDER_RESPONSE_CODE) {
+        $response = $this->makeProtectedPost($this->constructPayload($payload, $validated_account_name), $this->accessToken);
+        if($response && isset($response['ResponseCode']) && $response["ResponseCode"] === self::PROVIDER_RESPONSE_CODE) {
+            Log::info(":::::::::: I GOT HERE FOR VIRTUAL ACCOUNT CREATION ::::::::::");
 
+            $response['Message'] = "Account created successfully";
+            Log::info($response);
             $this->updateUserAccountTrail($userAccountTrail, $response, $validated_account_name, Status::SUCCESSFUL); /** Update user account trail */
             $this->createUserAccount($payload, $response, $validated_account_name); /** Create user account */
 
            /** Notify customer */
-           $this->notification($payload, Status::SUCCESSFUL, $response["message"], $response["data"]["provider_response"]["account_number"], $validated_account_name);
+           $this->notification($payload, Status::SUCCESSFUL, $response["Message"], $response["AccountNumber"], $validated_account_name);
 
-        } else if ($response && isset($response['message'])) {
-            $response["data"]["provider_response"]["account_number"] = null;
-            $this->updateUserAccountTrail($userAccountTrail, $response); /** Update user account trail */
         } else {
-            $response['message'] = "Could not process account number generation";
-            $response["data"]["provider_response"]["account_number"] = null;
+            $response['Message'] = "Could not process account number generation";
+            $response["AccountNumber"] = null;
             $this->updateUserAccountTrail($userAccountTrail, $response); /** Update user account trail */
         }
     }
@@ -251,7 +254,7 @@ class GenerateHillpostAccountService extends Base
                 [
                     "user_id" => $payload->user->id,
                     "account_name" => $validated_account_name,
-                    "account_number" => $response["data"]["provider_response"]["account_number"],
+                    "account_number" => $response["AccountNumber"],
                     "bank" => $payload->channel,
                     "bvn" => $payload->bvn,
                     "provider" => $payload->channel,
@@ -278,9 +281,9 @@ class GenerateHillpostAccountService extends Base
      */
     public function updateUserAccountTrail(mixed $userAccountTrail, mixed $response, string $validated_account_name = null, string $status = Status::PROCESSING): void
     {
-        $userAccountTrail->account_number = $response["data"]["provider_response"]["account_number"];
+        $userAccountTrail->account_number = $response["AccountNumber"];
         $userAccountTrail->account_name = $validated_account_name;
-        $userAccountTrail->provider_message = $response["message"];
+        $userAccountTrail->provider_message = $response["Message"];
         $userAccountTrail->new_status = $status;
         $userAccountTrail->save();
     }
@@ -311,11 +314,11 @@ class GenerateHillpostAccountService extends Base
     public function mockResponse(): array
     {
         $response=[];
-        $response["status"] = Status::SUCCESSFUL;
-        $response["message"] = "Virtual account created successfully";
-        $response["data"]["provider_response_code"] = self::PROVIDER_RESPONSE_CODE;
-        $response["data"]["provider_response"]["account_number"] = Utility::generateRandomNumbers(10);
-        $response["data"]["provider_response"]["account_reference"] = uniqid().Utility::generateRandomNumbers(5).time();
+        $response["Status"] = Status::SUCCESSFUL;
+        $response["Message"] = "Virtual account created successfully";
+        $response["ProviderResponseCode"] = self::PROVIDER_RESPONSE_CODE;
+        $response["AccountNumber"] = Utility::generateRandomNumbers(10);
+        $response["AccountReference"] = uniqid().Utility::generateRandomNumbers(5).time();
         return $response;
     }
 }

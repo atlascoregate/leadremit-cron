@@ -39,7 +39,7 @@ class Status
     ];
 
     public static array $channel = [
-        self::VFD, self::WEMA, self::GLOBUS, self::FIDELITY
+        self::VFD, self::WEMA, self::GLOBUS, self::FIDELITY, self::HILLPOST
     ];
 
     public static array $businessType = [
