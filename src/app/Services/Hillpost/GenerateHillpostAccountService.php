@@ -7,7 +7,6 @@ use App\Enum\CompanyTypes;
 use App\Utilities\Utility;
 use App\Enum\RequestChannel;
 use App\Jobs\NotifyUserAccountJob;
-use Illuminate\Support\Facades\Log;
 use App\Services\UserAccount\StoreService;
 
 class GenerateHillpostAccountService extends Base
@@ -48,14 +47,11 @@ class GenerateHillpostAccountService extends Base
     {
         $userAccountTrail = $this->userAccountTrail($data);
         if($data->account_type === Status::PERSONAL) {
-            Log::info(":::::::::: I GOT HERE FOR PERSONAL ACCOUNT ::::::::::");
             /** Validate BVN */
             $bvnResponse = $this->validateBvn($data, $userAccountTrail);
             if ($bvnResponse["status"] === true) {
-                Log::info(":::::::::: I GOT HERE FOR VALIDATION ::::::::::");
                 $this->virtualAccountCreation($data, $userAccountTrail, $bvnResponse["valid_account_name"]);
             } else {
-                Log::info(":::::::::: I GOT HERE FOR FAILED NOTIFICATION ::::::::::");
                 /** Notify customer for invalid identity submission */
                 $this->notification($data, Status::FAILED, $userAccountTrail->personal_provider_response);
             }
@@ -222,10 +218,8 @@ class GenerateHillpostAccountService extends Base
         // $response = ( config('app.env') !== "production" ) ? $this->mockResponse() : $this->makeProtectedPost($this->constructPayload($payload, $validated_account_name));
         $response = $this->makeProtectedPost($this->constructPayload($payload, $validated_account_name), $this->accessToken);
         if($response && isset($response['ResponseCode']) && $response["ResponseCode"] === self::PROVIDER_RESPONSE_CODE) {
-            Log::info(":::::::::: I GOT HERE FOR VIRTUAL ACCOUNT CREATION ::::::::::");
 
             $response['Message'] = "Account created successfully";
-            Log::info($response);
             $this->updateUserAccountTrail($userAccountTrail, $response, $validated_account_name, Status::SUCCESSFUL); /** Update user account trail */
             $this->createUserAccount($payload, $response, $validated_account_name); /** Create user account */
 

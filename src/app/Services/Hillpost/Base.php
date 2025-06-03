@@ -2,8 +2,6 @@
 
 namespace App\Services\Hillpost;
 
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
 
 class Base
@@ -50,9 +48,6 @@ class Base
    
         if ( isset($response["ResponseCode"]) && $response["ResponseCode"] == "00") $this->accessToken = $response["Token"];
         else $this->accessToken = null;
-
-        Log::info($this->accessToken);
-        Log::info(":::: TOKEN TOKEN TOKEN ::::");
         
         return $this->accessToken;
     }
