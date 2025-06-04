@@ -33,6 +33,9 @@ class Status
     const ONETIME = "Onetime";
     const PERMANENT = "Permanent";
 
+    const PENDING_ACTIVATION = 'Pending Activation';
+    const REJECTED = 'Rejected';
+
     public static array $accountType = [
         self::PERSONAL, self::CORPORATE
     ];

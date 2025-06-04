@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enum\BalanceTypes;
 use App\Enum\Channel;
 use App\Enum\LogType;
+use App\Enum\Status;
 use Laravel\Passport\HasApiTokens;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -113,6 +114,11 @@ class User extends Authenticatable
     public function encryptionKey()
     {
         return $this->hasOne(EncryptionKey::class);
+    }
+
+    public function defaultAccount()
+    {
+        return SettlementAccount::where(['user_id' => $this->id, 'is_subaccount' => false, 'status' => Status::ACTIVE])->first();
     }
 
 }
