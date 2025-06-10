@@ -15,6 +15,7 @@ class Status
     const GLOBUS = "Globus";
     const FIDELITY = "Fidelity";
     const PARALLEX = "Parallex";
+    const HILLPOST = "Hillpost";
     const SUDO = "Sudo";
     const VFD = "Vfd";
     const GTB = "Gtb";
@@ -41,7 +42,7 @@ class Status
     ];
 
     public static array $channel = [
-        self::VFD, self::WEMA, self::GLOBUS, self::FIDELITY
+        self::VFD, self::WEMA, self::GLOBUS, self::FIDELITY, self::HILLPOST
     ];
 
     public static array $businessType = [

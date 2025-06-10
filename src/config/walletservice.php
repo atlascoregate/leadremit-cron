@@ -41,6 +41,9 @@ return [
     'parallex_base_url' => env('PARALLEX_BASE_URL'),
     'parallex_username' => env('PARALLEX_USERNAME'),
     'parallex_password' => env('PARALLEX_PASSWORD'),
-    'parallex_merchant_id' => env('PARALLEX_MERCHANT_ID')
+    'parallex_merchant_id' => env('PARALLEX_MERCHANT_ID'),
+
+    'hillpost_base_url' => env('HILLPOST_BASE_URL'),
+    'hillpost_api_key' => env('HILLPOST_API_KEY'),
 
 ];
