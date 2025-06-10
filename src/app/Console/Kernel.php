@@ -3,6 +3,7 @@
 namespace App\Console;
 
 use App\Jobs\CompleteVirtualAccountDepositJob;
+use App\Jobs\ProcessDirectDebitJob;
 // use App\Jobs\WalletBalanceAlertJob;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
@@ -27,6 +28,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('job:completeonetimevalidity')->everyThirtyMinutes();
         $schedule->command('job:virtualaccountrefund')->everyFifteenMinutes();
         $schedule->command('app:query-pending-mozfin-cleanup')->hourly();
+        $schedule->job((new ProcessDirectDebitJob)->onQueue('collection'))->everyFiveMinutes();
 
         /**
          * Uncomment to start manual transactions fetching on Mozfin
