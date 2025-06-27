@@ -188,7 +188,7 @@ class MandateService
 
     public function checkIfPaymentIsDue($mandate)
     {
-        if ($mandate->next_payment_date == null) return true;
+        if (date("Y-m-d h:i:s") >= $mandate->start_date && $mandate->next_payment_date == null) return true;
 
         if (date("Y-m-d h:i:s") >= $mandate->next_payment_date) {
             return true;
