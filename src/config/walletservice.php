@@ -45,5 +45,6 @@ return [
 
     'hillpost_base_url' => env('HILLPOST_BASE_URL'),
     'hillpost_api_key' => env('HILLPOST_API_KEY'),
+    'hillpost_merchant_code' => env('HILLPOST_MERCHANT_CODE'),
 
 ];

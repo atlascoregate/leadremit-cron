@@ -12,6 +12,7 @@ class Base
     protected string|null $baseUrl;
     protected string|null $apiKey;
     protected string|null $accessToken;
+    protected string|null $merchantCode;
 
     protected string $dojahBaseUrl;
     protected string $dojahSecretKey;
@@ -22,6 +23,7 @@ class Base
     {
         $this->baseUrl = config('walletservice.hillpost_base_url');
         $this->apiKey = config('walletservice.hillpost_api_key');
+        $this->merchantCode = config('walletservice.hillpost_merchant_code');
 
         $this->dojahBaseUrl = config('walletservice.dojah_base_url');
         $this->dojahSecretKey = config('walletservice.dojah_secret_key');
