@@ -7,6 +7,7 @@ use App\Enum\CompanyTypes;
 use App\Enum\RequestChannel;
 use App\Services\Globus\Enum;
 use Illuminate\Support\Carbon;
+use App\Models\UserAccountTrail;
 use App\Jobs\NotifyUserAccountJob;
 use App\Services\UserAccount\StoreService;
 
@@ -206,6 +207,8 @@ class GenerateAccountService extends Base
             $userAccountTrail->save();
             return ["status" => false];
         }
+
+        return ["status" => false];
     }
 
     /**
@@ -404,5 +407,51 @@ class GenerateAccountService extends Base
         $response["responsemessage"] = "Virtual account created successfully";
         $response["result"]["virtualaccount"] = $account_number["VirtualAccountNumber"];
         return $response;
+    }
+
+
+    /**
+     * Virtual account creation versiion 2
+     * 
+     * @param mixed $payload 
+     * @param mixed $userAccountTrail 
+     * @param string $validated_account_name
+     * @return void 
+     */
+    public function virtualAccountCreation_v2(mixed $payload): void
+    {
+        $userAccountTrail = $this->lookupData($payload);
+        $path = ( $payload->account_type === Status::CORPORATE ) ? self::VIRTUAL_ACCOUNT_CORPORATE : self::VIRTUAL_ACCOUNT_PERSONAL;
+        $response = ( config('app.env') !== "production" ) ? $this->mockResponse($payload, $userAccountTrail->account_name) : $this->makeProtectedPost($path, $this->constructPayload($payload, $userAccountTrail->account_name));
+        if($response && isset($response['responsecode']) && $response['responsecode'] === Enum::SUCCESS_CODE) {
+
+            $this->updateUserAccountTrail($userAccountTrail, $response, $userAccountTrail->account_name, Status::SUCCESSFUL); /** Update user account trail */
+            $this->createUserAccount($payload, $response, $userAccountTrail->account_name); /** Create user account */
+
+           /** Notify customer */
+           $this->notification($payload, Status::SUCCESSFUL, $response["responsemessage"], $response["result"]["virtualaccount"], $userAccountTrail->account_name);
+
+        } else if ($response && isset($response['responsemessage'])) {
+            $response["result"]["virtualaccount"] = null;
+            $this->updateUserAccountTrail($userAccountTrail, $response); /** Update user account trail */
+        } else {
+            $response['responsemessage'] = "Could not process account number generation";
+            $response["result"]["virtualaccount"] = null;
+            $this->updateUserAccountTrail($userAccountTrail, $response); /** Update user account trail */
+        }
+    }
+
+    /**
+     * Get look data
+     * 
+     * @param mixed $payload 
+     * @return mixed 
+     */
+    private function lookupData(mixed $payload): mixed
+    {
+        $lookupData_ = UserAccountTrail::whereReference($payload->reference)
+        ->whereValidityType(Status::PERMANENT)
+        ->first();
+        return $lookupData_;
     }
 }
