@@ -156,16 +156,14 @@ trait PayoutTrait
 
         $temporary_error_message = "You have reached the Production environment of Disbursement Service";
         if (isset($response->message) && $response->message === $temporary_error_message) {
-            $transaction->status = TransactionStatus::FAILED;
+            $transaction->status = TransactionStatus::PENDING;
             $transaction->provider_status = "Transaction could not be processed at the moment, please try again.";
             $transaction->meta = json_encode($response);
             $transaction->save();
-            $this->reverseDebit($transaction, $user);
         } else if (isset($response->status) && ($response->status == 'Pending' || $response->status == 'pending')) {
-            $transaction->status = TransactionStatus::FAILED;
+            $transaction->status = TransactionStatus::PENDING;
             $transaction->meta = json_encode($response);
             $transaction->save();
-            $this->reverseDebit($transaction, $user);
         }   else if ($this->isFailed($response)) {
             $transaction = $this->updateTransaction($transaction, $response, TransactionStatus::FAILED, $recipient);
             //reverse transaction if failed
