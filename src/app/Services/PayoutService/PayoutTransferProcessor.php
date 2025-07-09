@@ -64,7 +64,6 @@ class PayoutTransferProcessor extends Payout
             $transaction->status = TransactionStatus::PENDING;
             $transaction->meta = json_encode($response);
             $transaction->save();
-            $transaction->user->reverseAccount($transaction);
         } else if ($this->isFailed($response)) {
             $transaction = $this->updateTransactionStatus($transaction, $response, TransactionStatus::FAILED);
             $transaction->user->reverseAccount($transaction);
