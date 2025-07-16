@@ -189,8 +189,8 @@ class GenerateAccountService extends Base
             }
             
             if($response["entity"]["first_name"] || $response["entity"]["last_name"] || $response["entity"]["middle_name"]) {
-                $names = [strtoupper($response["entity"]["first_name"]), strtoupper($response["entity"]["last_name"]), strtoupper($response["entity"]["middle_name"])];
-                if(!in_array(strtoupper($data->first_name), $names) || !in_array(strtoupper($data->last_name), $names)) {
+                $names = [trim(strtoupper($response["entity"]["first_name"])), trim(strtoupper($response["entity"]["last_name"])), trim(strtoupper($response["entity"]["middle_name"]))];
+                if(!in_array(trim(strtoupper($data->first_name)), $names) || !in_array(trim(strtoupper($data->last_name)), $names)) {
 
                     $userAccountTrail->personal_provider_response = Status::ERROR_IDENTITY_RESPONSE;
                     $userAccountTrail->save();
@@ -233,12 +233,12 @@ class GenerateAccountService extends Base
             
             $firstname_affiliates_data = $othername_affiliates_data = $surname_affiliates_data = [];
             foreach($response["entity"]["affiliates"] as $value){
-                $firstname_affiliates_data[] = strtoupper($value["firstname"]);
-                $othername_affiliates_data[] = strtoupper($value["othername"]);
-                $surname_affiliates_data[] = strtoupper($value["surname"]);
+                $firstname_affiliates_data[] = trim(strtoupper($value["firstname"]));
+                $othername_affiliates_data[] = trim(strtoupper($value["othername"]));
+                $surname_affiliates_data[] = trim(strtoupper($value["surname"]));
             }
             $affiliates_names = array_merge($firstname_affiliates_data, $othername_affiliates_data, $surname_affiliates_data);
-            if(!in_array(strtoupper($data->first_name), $affiliates_names) || !in_array(strtoupper($data->last_name), $affiliates_names)) {
+            if(!in_array(trim(strtoupper($data->first_name)), $affiliates_names) || !in_array(trim(strtoupper($data->last_name)), $affiliates_names)) {
                 
                 $userAccountTrail->corporate_provider_response = Status::ERROR_IDENTITY_RESPONSE;
                 $userAccountTrail->save();
