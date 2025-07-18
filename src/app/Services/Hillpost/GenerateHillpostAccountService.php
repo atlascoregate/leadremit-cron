@@ -32,7 +32,7 @@ class GenerateHillpostAccountService extends Base
             "AccountName" => $validated_account_name,
             "BVN" => $virtualAccountServicePayload->bvn,
             "HashData" => $hash,
-            "MerchantCode" => "HILLPOST"
+            "MerchantCode" => $this->merchantCode
         ];
         return $constructPayload;
     }
