@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Enum\Status;
 use Illuminate\Bus\Queueable;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -31,6 +32,7 @@ class VirtualAccountVersion2Job implements ShouldQueue
     public function handle(): void
     {
         try {
+            Log::info("I got in here for handle");
             match ($this->data->channel) {
                 Status::GLOBUS => (new GenerateAccountService())->virtualAccountCreation_v2($this->data),
                 default => "Unknown"

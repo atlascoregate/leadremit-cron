@@ -2,6 +2,7 @@
 
 namespace App\Services\Hillpost;
 
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
 
 class Base
@@ -73,6 +74,8 @@ class Base
             $endpoint,
             $data
         )->json();
+
+        Log::warning($response);
    
         return $response ?? [];
     }
