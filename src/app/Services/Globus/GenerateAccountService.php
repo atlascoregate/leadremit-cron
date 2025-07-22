@@ -422,7 +422,7 @@ class GenerateAccountService extends Base
     public function virtualAccountCreation_v2(mixed $payload): void
     {
         $userAccountTrail = $this->lookupData($payload);
-        Log::inf($userAccountTrail);
+        Log::info($userAccountTrail);
         $path = ( $payload->account_type === Status::CORPORATE ) ? self::VIRTUAL_ACCOUNT_CORPORATE : self::VIRTUAL_ACCOUNT_PERSONAL;
         $response = ( config('app.env') !== "production" ) ? $this->mockResponse($payload, $userAccountTrail->account_name) : $this->makeProtectedPost($path, $this->constructPayload($payload, $userAccountTrail->account_name));
         Log::info("Processing CRON");
