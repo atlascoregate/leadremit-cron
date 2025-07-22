@@ -421,7 +421,7 @@ class GenerateAccountService extends Base
      */
     public function virtualAccountCreation_v2(mixed $payload): void
     {
-        Log::info("I got in here for a virtual account creation version 2");
+        Log::info("::: :::: :::: I got in here for execution");
         $userAccountTrail = $this->lookupData($payload);
         $path = ( $payload->account_type === Status::CORPORATE ) ? self::VIRTUAL_ACCOUNT_CORPORATE : self::VIRTUAL_ACCOUNT_PERSONAL;
         $response = ( config('app.env') !== "production" ) ? $this->mockResponse($payload, $userAccountTrail->account_name) : $this->makeProtectedPost($path, $this->constructPayload($payload, $userAccountTrail->account_name));
