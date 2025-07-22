@@ -32,7 +32,6 @@ class VirtualAccountVersion2Job implements ShouldQueue
     public function handle(): void
     {
         try {
-            Log::info("I got in here for cron");
             match ($this->data->channel) {
                 Status::GLOBUS => (new GenerateAccountService())->virtualAccountCreation_v2($this->data),
                 default => "Unknown"
