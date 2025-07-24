@@ -7,6 +7,7 @@ use App\Enum\CompanyTypes;
 use App\Utilities\Utility;
 use App\Enum\RequestChannel;
 use App\Jobs\NotifyUserAccountJob;
+use Illuminate\Support\Facades\Log;
 use App\Services\UserAccount\StoreService;
 
 class GenerateHillpostAccountService extends Base
@@ -32,7 +33,7 @@ class GenerateHillpostAccountService extends Base
             "AccountName" => $validated_account_name,
             "BVN" => $virtualAccountServicePayload->bvn,
             "HashData" => $hash,
-            "MerchantCode" => "HILLPOST"
+            "MerchantCode" => $this->merchantCode
         ];
         return $constructPayload;
     }
@@ -215,9 +216,13 @@ class GenerateHillpostAccountService extends Base
      */
     public function virtualAccountCreation(mixed $payload, mixed $userAccountTrail, string $validated_account_name): void
     {
+        Log::info("Start the call");
         // $response = ( config('app.env') !== "production" ) ? $this->mockResponse() : $this->makeProtectedPost($this->constructPayload($payload, $validated_account_name));
         $response = $this->makeProtectedPost($this->constructPayload($payload, $validated_account_name), $this->accessToken);
+        Log::info($response);
         if($response && isset($response['ResponseCode']) && $response["ResponseCode"] === self::PROVIDER_RESPONSE_CODE) {
+
+            Log::info("I got in here for success ::: Hillpost");
 
             $response['Message'] = "Account created successfully";
             $this->updateUserAccountTrail($userAccountTrail, $response, $validated_account_name, Status::SUCCESSFUL); /** Update user account trail */
