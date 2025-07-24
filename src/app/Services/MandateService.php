@@ -25,6 +25,7 @@ class MandateService
     {
         $mandates = Mandate::whereDate('start_date', '<=', date("Y-m-d"))
             ->whereDate('end_date', '>=', date("Y-m-d"))
+            ->where('type', '<>', 'physical')
             ->where(function ($query) {
                 $query->whereNotNull('end_date')
                     ->orWhereColumn('end_date', ">", "next_payment_date");
@@ -42,26 +43,31 @@ class MandateService
             if (strtotime(now()) < strtotime($mandate->start_date)) continue;
             if (!$this->checkIfPaymentIsDue($mandate)) continue;
 
-            if ($mandate->status == Status::PENDING_ACTIVATION) {
-                $response = config('app.env') == 'production' ? $this->getWorkflowStatus($mandate->mandate_code, $token) : $this->getMockWorkflowStatus($mandate->mandate_code);
-                if ($response->responseCode == '00' && isset($response->data->rejectionReason)) {
-                    $mandate->status = Status::REJECTED;
-                    $mandate->mandate_status = $response->data->workflowStatus;
-                    $mandate->rejection_reason = $response->data->rejectionReason;
-                    $mandate->save();
-                };
+            try {
+                if ($mandate->status == Status::PENDING_ACTIVATION) {
+                    $response = config('app.env') == 'production' ? $this->getWorkflowStatus($mandate->mandate_code, $token) : $this->getMockWorkflowStatus($mandate->mandate_code);
+                    if ($response->responseCode == '00' && isset($response->data->rejectionReason)) {
+                        $mandate->status = Status::REJECTED;
+                        $mandate->mandate_status = $response->data->workflowStatus;
+                        $mandate->rejection_reason = $response->data->rejectionReason;
+                        $mandate->save();
+                    };
 
-                if ($response->responseCode != '00' || $response->data->workflowStatus != "Biller Authorized") continue;
-                $mandate->mandate_status = $response->data->workflowStatus;
-                $mandate->status = Status::ACTIVE;
-                $mandate->save();
+                    if ($response->responseCode != '00' || $response->data->workflowStatus != "Biller Authorized") continue;
+                    $mandate->mandate_status = $response->data->workflowStatus;
+                    $mandate->status = Status::ACTIVE;
+                    $mandate->save();
+                }
+                $data = $this->getMandatePaymentData($mandate);
+                $transfer_response = config('app.env') == 'production' ? $this->transferFunds($data) : $this->getMockTransferResponse($data);
+                if ($transfer_response->responseCode == "00") {
+                    $transaction = $this->createTransaction($mandate);
+                    $result = $this->handleTransferResponse($transfer_response, $mandate, $transaction);
+                }
+            } catch (\Throwable $th) {
+                Log::error("mandate payment for reference: " . $mandate->reference . " failed with error " . $th->getMessage());
             }
-            $data = $this->getMandatePaymentData($mandate);
-            $transfer_response = config('app.env') == 'production' ? $this->transferFunds($data) : $this->getMockTransferResponse($data);
-            if ($transfer_response->responseCode == "00") {
-                $transaction = $this->createTransaction($mandate);
-                $result = $this->handleTransferResponse($transfer_response, $mandate, $transaction);
-            }
+
         }
         return;
     }
