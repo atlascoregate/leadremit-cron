@@ -27,6 +27,10 @@ class MandateService
             ->whereDate('end_date', '>=', date("Y-m-d"))
             ->where('type', '<>', 'physical')
             ->where(function ($query) {
+                $query->whereNull('next_payment_date')
+                    ->orWhereDate('next_payment_date', '<=', date("Y-m-d"));
+            })
+            ->where(function ($query) {
                 $query->whereNotNull('end_date')
                     ->orWhereColumn('end_date', ">", "next_payment_date");
             })
@@ -36,6 +40,7 @@ class MandateService
             })
 
             ->get();
+
 
         foreach ($mandates as $mandate) {
             //  find out if biller authourized is what we need
@@ -67,7 +72,6 @@ class MandateService
             } catch (\Throwable $th) {
                 Log::error("mandate payment for reference: " . $mandate->reference . " failed with error " . $th->getMessage());
             }
-
         }
         return;
     }
