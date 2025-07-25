@@ -45,7 +45,7 @@ class MandateService
 
             try {
                 if ($mandate->status == Status::PENDING_ACTIVATION) {
-                    $response = config('app.env') == 'production' ? $this->getWorkflowStatus($mandate->mandate_code, $token) : $this->getMockWorkflowStatus($mandate->mandate_code);
+                    $response = config('app.env') == 'production' ? $this->getWorkflowStatus($mandate->mandate_code) : $this->getMockWorkflowStatus($mandate->mandate_code);
                     if ($response->responseCode == '00' && isset($response->data->rejectionReason)) {
                         $mandate->status = Status::REJECTED;
                         $mandate->mandate_status = $response->data->workflowStatus;
@@ -72,12 +72,12 @@ class MandateService
         return;
     }
 
-    public function getWorkflowStatus($mandate_code, $token)
+    public function getWorkflowStatus($mandate_code)
     {
         try {
-            $endpoint = env('NDD_BASE_URL') . "/MandateRequest/MandateStatus?MandateCode=" . $mandate_code;
+            $endpoint = $this->mandate_url . "/mandate/status?codes=" . $mandate_code;
             $header = [
-                'Authorization' => 'Bearer ' . $token,
+                'Authorization' => 'Basic ' . env('NIBSS_MIDDLEWARE_TOKEN'),
                 'Accept' => 'application/json',
                 'Content-type' => 'application/json',
             ];
@@ -85,7 +85,7 @@ class MandateService
             return Http::withHeaders($header)->asJson()->get($endpoint)->object();
         } catch (\Throwable $th) {
             Log::error("failed ndd workflow status response " . $th->getMessage());
-            return ["error" => $th->getMessage()];
+            return [];
         }
     }
 
@@ -128,9 +128,10 @@ class MandateService
                 'Accept' => 'application/json',
                 'Content-type' => 'application/json',
             ];
-            $response = Http::withHeaders($header)->asJson()->post($endpoint, $data, [])->object();
-            return json_decode(json_encode($response), true);
+            $response = Http::withHeaders($header)->asJson()->post($endpoint, $data)->object();
+            return $response;
         } catch (\Throwable $th) {
+            Log::error("failed ndd transfer funds response " . $th->getMessage());
             return [];
         }
     }
