@@ -39,7 +39,8 @@ class Base
      */
     protected function authToken(): mixed
     {
-        $endpoint = "{$this->baseUrl}/hillpostwallet/Auth.svc/api/token";
+        $path = ( config('app.env') !== "Production" ) ? "hillpostwallet" : "";
+        $endpoint = "{$this->baseUrl}/{$path}/Auth.svc/api/token";
         $response = Http::withHeaders(
             [
                 'Content-Type' => 'application/json'
@@ -64,7 +65,8 @@ class Base
      */
     protected function makeProtectedPost(mixed $data, string|null $accessToken): mixed
     {
-        $endpoint = "{$this->baseUrl}/hillpostwallet/Account.svc/api/account";
+        $path = ( config('app.env') !== "Production" ) ? "hillpostwallet" : "";
+        $endpoint = "{$this->baseUrl}/{$path}/Account.svc/api/account";
         $response = Http::withHeaders(
             [
                 'Authorization' => "Bearer {$accessToken}",
