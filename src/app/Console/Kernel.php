@@ -28,7 +28,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('job:completeonetimevalidity')->everyThirtyMinutes();
         $schedule->command('job:virtualaccountrefund')->everyFifteenMinutes();
         $schedule->command('app:query-pending-mozfin-cleanup')->hourly();
-        $schedule->job((new ProcessDirectDebitJob)->onQueue('collection'))->everyFiveMinutes();
+        $schedule->command('job:processdirectdebit')->everyFifteenMinutes();
 
         /**
          * Uncomment to start manual transactions fetching on Mozfin
