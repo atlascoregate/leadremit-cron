@@ -23,6 +23,7 @@ class MandateService
 
     public function run()
     {
+        Log::info("about to run ProcessDirectDebitJob");
         $mandates = Mandate::whereDate('start_date', '<=', date("Y-m-d"))
             ->whereDate('end_date', '>=', date("Y-m-d"))
             ->where('type', '<>', 'physical')
@@ -41,8 +42,10 @@ class MandateService
 
             ->get();
 
+        Log::info("about to process " . $mandates->count() . " mandates");
 
         foreach ($mandates as $mandate) {
+            Log::info("processing mandate with id " . $mandate->id);
             //  find out if biller authourized is what we need
 
             if (strtotime(now()) < strtotime($mandate->start_date)) continue;
@@ -50,6 +53,7 @@ class MandateService
 
             try {
                 if ($mandate->status == Status::PENDING_ACTIVATION) {
+                    Log::info("getting workflow status for mandate with id " . $mandate->id);
                     $response = config('app.env') == 'production' ? $this->getWorkflowStatus($mandate->mandate_code) : $this->getMockWorkflowStatus($mandate->mandate_code);
                     if ($response->responseCode == '00' && isset($response->data->rejectionReason)) {
                         $mandate->status = Status::REJECTED;
@@ -63,9 +67,13 @@ class MandateService
                     $mandate->status = Status::ACTIVE;
                     $mandate->save();
                 }
+
                 $data = $this->getMandatePaymentData($mandate);
+                Log::info("about to transfer funds for mandate with id " . $mandate->id);
+
                 $transfer_response = config('app.env') == 'production' ? $this->transferFunds($data) : $this->getMockTransferResponse($data);
                 if ($transfer_response->responseCode == "00") {
+                    Log::info("successful funds transfer for mandate with id " . $mandate->id);
                     $transaction = $this->createTransaction($mandate);
                     $result = $this->handleTransferResponse($transfer_response, $mandate, $transaction);
                 }
@@ -95,6 +103,7 @@ class MandateService
 
     public function getMandatePaymentData($mandate)
     {
+        Log::info("getting Mandate Payment Data for mandate with id " . $mandate->id);
         $beneficiary_account = $mandate->user->defaultAccount();
         $data = [
             "amount" => $mandate->amount,
@@ -142,6 +151,7 @@ class MandateService
 
     public function handleTransferResponse($response, $mandate, $transaction)
     {
+        Log::info("handling Transfer Response for mandate with id " . $mandate->id);
         if (isset($response->responseCode) && $response->responseCode == "00") {
             try {
                 $transaction->status = TransactionStatus::SUCCESSFUL;
@@ -150,6 +160,8 @@ class MandateService
                     "mandate_id" => $mandate->id
                 ]);
                 $transaction->save();
+
+                Log::info("about to credit wallet for mandate with id " . $mandate->id);
 
                 AccountingService::creditWallet($transaction, $mandate->user);
 
@@ -167,7 +179,7 @@ class MandateService
                 $mandate->save();
                 return $transaction;
             } catch (\Throwable $th) {
-                Log::info("mandate service error:: " . $th->getMessage());
+                Log::error("mandate service error:: " . $th->getMessage());
                 return false;
             }
         }
@@ -177,6 +189,7 @@ class MandateService
 
     public function createTransaction($mandate)
     {
+        Log::info("about to create transaction for mandate with id " . $mandate->id);
         $data = [
             'reference' => Utility::generateTransactionReference(),
             'user_id' => $mandate->user->id,
