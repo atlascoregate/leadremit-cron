@@ -32,9 +32,48 @@ class ProcessDirectDebitJob implements ShouldQueue
      */
     public function handle()
     {
-        (
-            new MandateService()
-        )->run();
+        Log::info("about to run ProcessDirectDebitJob");
 
+        $mandates = Mandate::whereDate('start_date', '<=', date("Y-m-d"))
+            ->whereDate('end_date', '>=', date("Y-m-d"))
+            ->where('type', '<>', 'physical')
+            ->where(function ($query) {
+                $query->whereNull('next_payment_date')
+                    ->orWhereDate('next_payment_date', '<=', date("Y-m-d"));
+            })
+            ->where(function ($query) {
+                $query->whereNotNull('end_date')
+                    ->orWhereColumn('end_date', ">", "next_payment_date");
+            })
+            ->where(function ($query) {
+                $query->where('status', Status::PENDING_ACTIVATION)
+                    ->orWhere('status', Status::ACTIVE);
+            })
+
+            ->get();
+
+        Log::info("about to process " . $mandates->count() . " mandates");
+        foreach ($mandates as $mandate) {
+
+            if (strtotime(now()) < strtotime($mandate->start_date)) continue;
+            if (!$this->checkIfPaymentIsDue($mandate)) continue;
+            (
+                new MandateService($mandate)
+            )->run();
+        }
+        return;
+
+
+    }
+
+
+    public function checkIfPaymentIsDue($mandate)
+    {
+        if (date("Y-m-d h:i:s") >= $mandate->start_date && $mandate->next_payment_date == null) return true;
+
+        if (date("Y-m-d h:i:s") >= $mandate->next_payment_date) {
+            return true;
+        }
+        return false;
     }
 }
