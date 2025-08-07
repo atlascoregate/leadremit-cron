@@ -185,7 +185,7 @@ class MandateService
             'customer_reference' => null,
             'enable_webhook' => $mandate->user->enable_webhook,
             'chanel' => Channel::MANDATE,
-            'type' => TransactionTypes::COLLECTION
+            'type' => Channel::MANDATE
         ];
         return Transaction::logTransaction($data);
     }
