@@ -187,6 +187,7 @@ class MandateService
             'chanel' => Channel::MANDATE,
             'type' => Channel::MANDATE
         ];
+
         return Transaction::logTransaction($data);
     }
 
