@@ -23,6 +23,8 @@ variables:
   APP_NAME_PROD: sarepay_cron_production
   SECRET_ARN_STAGING: arn:aws:secretsmanager:us-east-1:043970023913:secret:sarepay-staging-myg3lh
   SAST_EXCLUDED_ANALYZERS: "spotbugs,brakeman,flawfinder,kubesec,mobsf,nodejs-scan,semgrep,spotbugs"
+  CUSTOM_LOGGER_URL: https://logs.collector.na-01.cloud.solarwinds.com/v1/logs
+  CUSTOM_LOGGER_AUTH_PROD: "ZugJf2fzEqXQBPqlqL7kn2uiUCMgpGTFfDW4EuMFaNNVxXJcowIwxPz-ZqZYE4ou72CArTY"
  
 stages:
   # - test
@@ -81,7 +83,7 @@ build-staging:
     paths:
       - vendor/
   only:
-    - main
+    - staging
 
 build-production:
   stage: build
@@ -135,21 +137,21 @@ deploy-staging:
 
   script:
     - echo ${DOCKER_REGISTRY}/${APP_NAME}:$CI_PIPELINE_IID
-    - |
-      LOG_CONFIGURATION='{
-        "logDriver": "awslogs",
-        "options": {
-          "awslogs-group": "sarepay-cron",
-          "awslogs-region": "us-east-1",
-          "awslogs-stream-prefix": "container"
-        }
-      }'
+    # - |
+    #   LOG_CONFIGURATION='{
+    #     "logDriver": "awslogs",
+    #     "options": {
+    #       "awslogs-group": "sarepay-cron",
+    #       "awslogs-region": "us-east-1",
+    #       "awslogs-stream-prefix": "container"
+    #     }
+    #   }'
 
     - TASK_DEFINITION=$(aws ecs describe-task-definition --task-definition "$TASK_DEFINITION_NAME" --region "${AWS_DEFAULT_REGION}")
 
     - MODIFIED_TASK_DEFINITION=$(echo "$TASK_DEFINITION" | jq 'del(.taskDefinition.containerDefinitions[0].firelensConfiguration)')
 
-    - MODIFIED_TASK_DEFINITION=$(echo "$MODIFIED_TASK_DEFINITION" | jq --arg IMAGE "${DOCKER_REGISTRY}/${APP_NAME}:$CI_PIPELINE_IID" --argjson LOGCONFIG "$LOG_CONFIGURATION" '.taskDefinition.containerDefinitions[0] |= (.image = $IMAGE | .secrets = [] | .logConfiguration = $LOGCONFIG)')
+    - MODIFIED_TASK_DEFINITION=$(echo "$MODIFIED_TASK_DEFINITION" | jq --arg IMAGE "${DOCKER_REGISTRY}/${APP_NAME}:$CI_PIPELINE_IID" '.taskDefinition.containerDefinitions[0] |= (.image = $IMAGE | .secrets = [])')
 
 
 
@@ -165,7 +167,7 @@ deploy-staging:
 
     - aws ecs update-service --region "${AWS_DEFAULT_REGION}" --cluster "${CLUSTER_NAME}" --service "${SERVICE_NAME}"  --task-definition "${TASK_DEFINITION_NAME}"
   only:
-    - main
+    - staging
 
 
 # deploy-staging:
@@ -214,7 +216,7 @@ deploy-production:
   script:
     - echo ${DOCKER_REGISTRY}/${APP_NAME_PROD}:$CI_PIPELINE_IID
     - TASK_DEFINITION=$(aws ecs describe-task-definition --task-definition "$TASK_DEFINITION_NAME_PROD" --region "${AWS_DEFAULT_REGION}")
-    - NEW_CONTAINER_DEFINTIION=$(echo $TASK_DEFINITION | jq --arg IMAGE "${DOCKER_REGISTRY}/${APP_NAME_PROD}:$CI_PIPELINE_IID" '.taskDefinition.containerDefinitions[0] |= ( .image = $IMAGE | .secrets = []) | .taskDefinition.containerDefinitions[0]')
+    - NEW_CONTAINER_DEFINTIION=$(echo $TASK_DEFINITION | jq --arg IMAGE "${DOCKER_REGISTRY}/${APP_NAME_PROD}:$CI_PIPELINE_IID" --arg CUSTOM_LOGGER_URL "${CUSTOM_LOGGER_URL}" --arg CUSTOM_LOGGER_AUTH_PROD "${CUSTOM_LOGGER_AUTH_PROD}" '.taskDefinition.containerDefinitions[0] |= ( .image = $IMAGE | .secrets = [] | .environment = [{name:"CUSTOM_LOGGER_URL", value:$CUSTOM_LOGGER_URL },{name:"CUSTOM_LOGGER_AUTH_PROD", value:$CUSTOM_LOGGER_AUTH_PROD }] ) | .taskDefinition.containerDefinitions[0]')
     - echo "Registering new container definition..."
     - aws ecs register-task-definition --region "${AWS_DEFAULT_REGION}" --family "${TASK_DEFINITION_NAME_PROD}" --container-definitions "${NEW_CONTAINER_DEFINTIION}" --memory 16384 --requires-compatibilities "FARGATE" --network-mode awsvpc --execution-role-arn arn:aws:iam::043970023913:role/sarepay-cron-production-task-execution-role --cpu 8192 --task-role-arn arn:aws:iam::043970023913:role/sarepay-cron-production-task-role
     - echo "Updating the service..."
