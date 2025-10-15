@@ -140,7 +140,8 @@ trait PayoutTrait
             "bankCode" =>  $data['bank_code'],
             "accountNumber" => $recipient->account_number,
             "merchantName" => $businessName,
-            "merchantCode" =>  $user->username
+            "merchantCode" =>  $user->username,
+            "customerName" => $data["customer_name"]
         ];
         return $payload;
     }
