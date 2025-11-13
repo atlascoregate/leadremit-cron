@@ -141,7 +141,10 @@ trait PayoutTrait
             "accountNumber" => $recipient->account_number,
             "merchantName" => $businessName,
             "merchantCode" =>  $user->username,
-            "customerName" => $data["customer_name"]
+            "customerName" => $data["customer_name"],
+            "tms" => $data["tms"],
+            "country" => $data["country"],
+            "currency" => $data["currency"]
         ];
         return $payload;
     }

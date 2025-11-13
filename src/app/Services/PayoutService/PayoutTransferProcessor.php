@@ -39,6 +39,9 @@ class PayoutTransferProcessor extends Payout
             'amount' => $transaction->amount,
             "narration" => $recipientData->narration,
             'customer_name' => $recipientData->customer_name,
+            'country' => 'NG',
+            'currency' => 'NGN',
+            'tms' => ( $transaction->tms_meta && $transaction->tms_meta != null ) ? json_decode($transaction->tms_meta, true) : []
         ];
 
         return $this->payout(
