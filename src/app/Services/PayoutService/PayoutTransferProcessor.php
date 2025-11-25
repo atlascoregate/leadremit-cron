@@ -16,14 +16,17 @@ use Illuminate\Support\Facades\Log;
 class PayoutTransferProcessor extends Payout
 {
     public $transaction;
-    public function __construct($transaction)
+    public $data;
+    public function __construct($transaction, $data)
     {
         $this->transaction = $transaction;
+        $this->data = $data;
     }
 
     public function processQueue()
     {
         $transaction = $this->transaction;
+        $requestData = $this->data;
         if ($transaction->status == TransactionStatus::SUCCESSFUL) return $transaction;
 
         //Audit check before sending to processor only if its not a virtual account transaction refund
@@ -39,10 +42,18 @@ class PayoutTransferProcessor extends Payout
             'amount' => $transaction->amount,
             "narration" => $recipientData->narration,
             'customer_name' => $recipientData->customer_name,
-            'country' => 'NG',
-            'currency' => 'NGN',
+            'country' => ( isset($requestData["country"]) && !empty($requestData["country"]) ) ? $requestData["country"] : "NG", 
+            'currency' => ( isset($requestData["currency"]) && !empty($requestData["currency"]) ) ? $requestData["currency"] : "NGN", 
             'tms' => ( $transaction->tms_meta && $transaction->tms_meta != null ) ? json_decode($transaction->tms_meta, true) : []
         ];
+        if($data["country"] != "NG" && $data["currency"] != "NGN") {
+            return $this->payoutIntAfr(
+                $transaction,
+                $data,
+                $transaction->user,
+                $transaction->reference
+            );
+        }
 
         return $this->payout(
             $transaction,

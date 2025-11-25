@@ -39,9 +39,9 @@ class SwitchService
         }
     }
 
-    public  static function processQueueDisbursement($transaction)
+    public  static function processQueueDisbursement($transaction, $data)
     {
-        return (new PayoutTransferProcessor($transaction))->processQueue();
+        return (new PayoutTransferProcessor($transaction, $data))->processQueue();
     }
 
     public  static function requery($transaction)

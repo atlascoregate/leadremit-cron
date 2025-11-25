@@ -291,4 +291,64 @@ trait PayoutTrait
         return $transaction;
     }
 
+    public function payoutIntAfr($transaction, $data, $user, $reference)
+    {
+        $recipient = (new PayoutAccount())->nameEnquiry($data);
+        if (!$recipient) return  $this->invalidRecipientHandler($transaction);
+
+        $payload = $this->transferDTO($recipient, $data, $user,  $reference);
+        $endpoint =  $this->constant('base_url') . '/transfers/int/afr/process';
+        $response = $this->apiPost($endpoint, $payload);
+
+        $temporary_error_message = "You have reached the Production environment of Disbursement Service";
+        if (isset($response->message) && $response->message === $temporary_error_message) {
+            $transaction->status = TransactionStatus::PENDING;
+            $transaction->provider_status = "Transaction could not be processed at the moment, please try again.";
+            $transaction->meta = json_encode($response);
+            $transaction->save();
+        } else if (isset($response->status) && ($response->status == 'Pending' || $response->status == 'pending')) {
+            $transaction->status = TransactionStatus::PENDING;
+            $transaction->meta = json_encode($response);
+            $transaction->save();
+        }   else if ($this->isFailed($response)) {
+            $transaction = $this->updateTransaction($transaction, $response, TransactionStatus::FAILED, $recipient);
+            //reverse transaction if failed
+            /** Update to check for Sarepay Settlement */
+            if(Str::contains("SRPSMT_", $transaction->customer_reference)) {
+                $settlementRef = SettlementRef::where("reference", $transaction->customer_referene);
+                $settlementRef->status = Status::FAILED;
+                $settlementRef->save();
+
+            } else if ($transaction->parent_transaction &&
+                       $transaction->parent_transaction->payment_type === TransactionType::VIRTUAL_ACCOUNT) {
+                $transaction->parent_transaction->schedule_for_refund = false;
+                $transaction->parent_transaction->refund_attempt = $transaction->parent_transaction->refund_attempt + 1;
+                $transaction->parent_transaction->save();
+            } else {
+                $this->reverseDebit($transaction, $user);
+            }
+
+        } else if ($this->isSuccessfull($response)) {
+            //complete debit leg
+            $this->completeDebit($transaction, $user);
+
+            $transaction = $this->updateTransaction($transaction, $response, TransactionStatus::SUCCESSFUL, $recipient);
+            /** Update to check for Sarepay Settlement */
+            if(Str::contains("SRPSMT_", $transaction->customer_reference)) {
+                $settlementRef = SettlementRef::where("reference", $transaction->customer_referene);
+                $settlementRef->status = Status::SUCCESSFUL;
+                $settlementRef->save();
+            } else if ($transaction->parent_transaction &&
+                       $transaction->parent_transaction->payment_type === TransactionType::VIRTUAL_ACCOUNT) {
+                $transaction->parent_transaction->schedule_for_refund = true;
+                $transaction->parent_transaction->refunded = true;
+                $transaction->parent_transaction->refund_attempt = $transaction->parent_transaction->refund_attempt + 1;
+                $transaction->parent_transaction->save();
+            }
+        } else {
+            $transaction = $this->updateRecipient($transaction, $recipient);
+        }
+        return $transaction;
+    }
+
 }
