@@ -22,6 +22,7 @@ class DisbursementJob implements ShouldQueue
      * @return void
      */
     protected $transaction;
+    protected $data;
     public function __construct($transaction)
     {
         $this->transaction = $transaction;
@@ -43,7 +44,8 @@ class DisbursementJob implements ShouldQueue
 
         try {
             $transaction = $this->transaction;
-            $transaction = SwitchService::processQueueDisbursement($transaction);
+            $data = $this->data;
+            $transaction = SwitchService::processQueueDisbursement($transaction, $data);
             $monitor->ping(['state' => 'complete', 'series' => $series]);
             return $transaction;
         } catch (\Exception $e) {

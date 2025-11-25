@@ -49,5 +49,23 @@ class PayoutAccount extends Payout implements AccountInterface
         return $bankDTO;
     }
 
+    public function nameEnquiry($data)
+    {
+        $endpoint = $this->constant('base_url') . '/transfers/int/afr/lookup';
+        $payload = [
+            'bankCode' => $data['bank_code'],
+            'accountNumber' => $data['account_number'],
+            'reference' => uniqid()
+        ];
 
+        $response = $this->apiPost($endpoint, $payload);
+        $this->checkResponse($response);
+        $bank_data = $response->data;
+
+        $bankDTO = (object) [
+            "account_number" => $bank_data->accountNumber,
+            "account_name" => $bank_data->accountName,
+        ];
+        return $bankDTO;
+    }
 }
