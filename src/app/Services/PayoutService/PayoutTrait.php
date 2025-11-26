@@ -294,11 +294,18 @@ trait PayoutTrait
     public function payoutIntAfr($transaction, $data, $user, $reference)
     {
         $recipient = (new PayoutAccount())->nameEnquiry($data);
+        Log::warning("FRANKFURT - RESPONSE - NAME ENQUIRY");
+        LOG::warning($recipient);
         if (!$recipient) return  $this->invalidRecipientHandler($transaction);
 
         $payload = $this->transferDTO($recipient, $data, $user,  $reference);
+        Log::warning("BERLIN - REQUEST - TRANSFER");
+        LOG::warning($payload);
         $endpoint =  $this->constant('base_url') . '/transfers/int/afr/process';
         $response = $this->apiPost($endpoint, $payload);
+
+        Log::warning("MOSSACH - RESPONSE - TRANSFER");
+        LOG::warning($recipient);
 
         $temporary_error_message = "You have reached the Production environment of Disbursement Service";
         if (isset($response->message) && $response->message === $temporary_error_message) {
