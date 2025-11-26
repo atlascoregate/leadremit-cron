@@ -299,6 +299,8 @@ trait PayoutTrait
         if (!$recipient) return  $this->invalidRecipientHandler($transaction);
 
         $payload = $this->transferDTO($recipient, $data, $user,  $reference);
+        Log::warning("BERLIN - REQUEST - TRANSFER");
+        LOG::warning($payload);
         $endpoint =  $this->constant('base_url') . '/transfers/int/afr/process';
         $response = $this->apiPost($endpoint, $payload);
 
