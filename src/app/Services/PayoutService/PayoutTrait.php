@@ -295,7 +295,7 @@ trait PayoutTrait
     {
         $recipient = (new PayoutAccount())->nameEnquiry($data);
         Log::warning("FRANKFURT - RESPONSE - NAME ENQUIRY");
-        LOG::warning($recipient);
+        LOG::warning(json_encode($recipient));
         if (!$recipient) return  $this->invalidRecipientHandler($transaction);
 
         $payload = $this->transferDTO($recipient, $data, $user,  $reference);
