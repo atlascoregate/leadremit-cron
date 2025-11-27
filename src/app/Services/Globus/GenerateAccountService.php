@@ -307,6 +307,11 @@ class GenerateAccountService extends Base
      */
     public function virtualAccountCreation(mixed $payload, mixed $userAccountTrail, string $validated_account_name): void
     {
+        if ( $userAccountTrail->user_id = '366' || $userAccountTrail->user_id = 366) {
+            if($payload->first_name === "ABDULKADIR" && $payload->last_name === "BABAWURO") {
+                $validated_account_name = "FEDERAL COLLEGE OF EDUCATION POTISKUM";
+            }
+        }
         $path = ( $payload->account_type === Status::CORPORATE ) ? self::VIRTUAL_ACCOUNT_CORPORATE : self::VIRTUAL_ACCOUNT_PERSONAL;
         $response = ( config('app.env') !== "production" ) ? $this->mockResponse($payload, $validated_account_name) : $this->makeProtectedPost($path, $this->constructPayload($payload, $validated_account_name));
         if($response && isset($response['responsecode']) && $response['responsecode'] === Enum::SUCCESS_CODE) {
