@@ -430,7 +430,7 @@ class AccountingService
 
 
     /**
-     * Reverse successful(on sarepay) transaction that was failed on processor end
+     * Reverse successful(on wasapay) transaction that was failed on processor end
      * @param Transaction $transaction
      * @param User $user
      * @return bool
@@ -495,7 +495,7 @@ class AccountingService
 
 
     /**
-     * Reverse failed(on sarepay) transaction that was successful on processor end
+     * Reverse failed(on wasapay) transaction that was successful on processor end
      * @param Transaction $transaction
      * @param User $user
      * @return bool

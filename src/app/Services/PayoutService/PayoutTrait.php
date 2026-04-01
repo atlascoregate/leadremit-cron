@@ -171,7 +171,7 @@ trait PayoutTrait
         }   else if ($this->isFailed($response)) {
             $transaction = $this->updateTransaction($transaction, $response, TransactionStatus::FAILED, $recipient);
             //reverse transaction if failed
-            /** Update to check for Sarepay Settlement */
+            /** Update to check for Wasapay Settlement */
             if(Str::contains("SRPSMT_", $transaction->customer_reference)) {
                 $settlementRef = SettlementRef::where("reference", $transaction->customer_referene);
                 $settlementRef->status = Status::FAILED;
@@ -191,7 +191,7 @@ trait PayoutTrait
             $this->completeDebit($transaction, $user);
 
             $transaction = $this->updateTransaction($transaction, $response, TransactionStatus::SUCCESSFUL, $recipient);
-            /** Update to check for Sarepay Settlement */
+            /** Update to check for Wasapay Settlement */
             if(Str::contains("SRPSMT_", $transaction->customer_reference)) {
                 $settlementRef = SettlementRef::where("reference", $transaction->customer_referene);
                 $settlementRef->status = Status::SUCCESSFUL;
@@ -320,7 +320,7 @@ trait PayoutTrait
         }   else if ($this->isFailed($response)) {
             $transaction = $this->updateTransaction($transaction, $response, TransactionStatus::FAILED, $recipient);
             //reverse transaction if failed
-            /** Update to check for Sarepay Settlement */
+            /** Update to check for Wasapay Settlement */
             if(Str::contains("SRPSMT_", $transaction->customer_reference)) {
                 $settlementRef = SettlementRef::where("reference", $transaction->customer_referene);
                 $settlementRef->status = Status::FAILED;
@@ -340,7 +340,7 @@ trait PayoutTrait
             $this->completeDebit($transaction, $user);
 
             $transaction = $this->updateTransaction($transaction, $response, TransactionStatus::SUCCESSFUL, $recipient);
-            /** Update to check for Sarepay Settlement */
+            /** Update to check for Wasapay Settlement */
             if(Str::contains("SRPSMT_", $transaction->customer_reference)) {
                 $settlementRef = SettlementRef::where("reference", $transaction->customer_referene);
                 $settlementRef->status = Status::SUCCESSFUL;

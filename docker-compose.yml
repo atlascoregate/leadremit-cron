@@ -1,16 +1,16 @@
 services:
-  sare-cron:
-    container_name: sare-cron-x
+  wasapay-cron:
+    container_name: wasapay-cron
     build:
       context: .
       dockerfile: ./supervisor/Dockerfile
     restart: always
     ports:
-      - '4790:80'
+      - '8015:80'
     volumes:
       - ./src:/var/www/html
       - ./apache/default.conf:/etc/apache2/sites-enabled/000-default.conf
 networks:
   default:
-    name: sare-network
+    name: wasapay-network
     external: true

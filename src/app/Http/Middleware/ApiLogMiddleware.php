@@ -33,7 +33,7 @@ class ApiLogMiddleware
         $data = $request->all();
         $data = $this->stripSensitiveData($data);
         $endTime = microtime(true);
-        $dataToLog  = 'Service: Sarepay Cron' . "\n";
+        $dataToLog  = 'Service: Wasapay Cron' . "\n";
         $dataToLog  .= 'Time: '   . gmdate("F j, Y, g:i a") . "\n";
         $dataToLog .= 'Duration: ' . number_format($endTime - LARAVEL_START, 3) . "\n";
         $dataToLog .= 'IP Address: ' . $request->header('X-Real-IP') . "\n";

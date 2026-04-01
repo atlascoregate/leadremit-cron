@@ -21,7 +21,7 @@ class QueryMozfinVirtualAccounts extends Command
      *
      * @var string
      */
-    protected $description = 'Query all mozfin virtual accounts on sarepay';
+    protected $description = 'Query all mozfin virtual accounts on wasapay';
 
     /**
      * Execute the console command.
